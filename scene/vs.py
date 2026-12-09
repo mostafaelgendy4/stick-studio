@@ -48,9 +48,12 @@ def build(topic='discipline vs motivation'):
              'color': '#f4f5f7',
              'keys': [{'t': 0.0, 'x': 770.0}, {'t': 6.0, 'x': 830.0},
                       {'t': DUR, 'x': 830.0}],
-             # B stops: the clip keeps running underneath, and the stand blend takes
-             # the pose to standing, which is how a figure quits without a new clip
-             'stand': [{'t': 0.0, 'w': 0.0}, {'t': 5.0, 'w': 0.0}, {'t': 6.0, 'w': 1.0}]}
+             # B stops: the run keeps going underneath and the quit pose takes over,
+             # overshooting slightly and settling, so the last footfall lands, the
+             # weight drops onto the far leg and the near knee stays soft
+             'stand_pose': 'quit',
+             'stand': [{'t': 0.0, 'w': 0.0}, {'t': 5.05, 'w': 0.0},
+                       {'t': 5.75, 'w': 1.09}, {'t': 6.45, 'w': 1.0}]}
     spec = {
         'size': [1080, 1920],
         'fps': FPS,

@@ -437,6 +437,53 @@ def test_two_figure_scene_gets_a_voice_for_both():
     assert not missing, missing
 
 
+def _stop_scene(stand, keys=None, pose='quit'):
+    spec = _two_figure_scene()
+    b = dict(spec['figures'][1], stand=stand, stand_pose=pose)
+    if keys is not None:
+        b['keys'] = keys
+    spec['figures'] = [spec['figures'][0], b]
+    return spec
+
+
+def test_a_settled_figure_that_keeps_travelling_is_hard():
+    """a body that has stopped cannot still be sliding: the clip underneath it is
+    what makes a stopped figure look switched off instead of finished"""
+    spec = _stop_scene([{'t': 0.0, 'w': 1.0}],
+                       keys=[{'t': 0.0, 'x': 700.0}, {'t': 1.0, 'x': 780.0}])
+    S = render.Scene(spec)
+    t = 0.5
+    Js = [S.figure_joints(f, t) for f in S.scene_figures()]
+    hard, _dg = S.validate_scene(t, Js)
+    assert [h for h in hard if h.startswith('figure-not-settled')], hard
+
+
+def test_a_settle_cannot_overshoot_past_a_body():
+    """the settle is a small overshoot, not a bounce: more than a tenth past the
+    pose is a cartoon, and a cartoon body is not a quit"""
+    spec = _stop_scene([{'t': 0.0, 'w': 1.4}])
+    S = render.Scene(spec)
+    t = 2.0
+    Js = [S.figure_joints(f, t) for f in S.scene_figures()]
+    hard, _dg = S.validate_scene(t, Js)
+    assert [h for h in hard if h.startswith('settle-overshoot-too-large')], hard
+
+
+def test_a_quit_settle_passes():
+    """weight onto one leg, the near knee soft, a small settle, then stillness"""
+    spec = _stop_scene([{'t': 0.0, 'w': 0.0}, {'t': 3.0, 'w': 0.0},
+                        {'t': 3.7, 'w': 1.09}, {'t': 4.4, 'w': 1.0}])
+    S = render.Scene(spec)
+    for t in (1.0, 3.4, 4.0, 6.0, 9.0):
+        Js = [S.figure_joints(f, t) for f in S.scene_figures()]
+        hard, _dg = S.validate_scene(t, Js)
+        assert not [h for h in hard if h.startswith(('figure-not-settled',
+                                                    'settle-overshoot'))], (t, hard)
+    q = rig.POSES['quit']
+    assert q['kN'] > q['kF'] + 10, 'the near knee must be the soft one'
+    assert q['dx'] > 0.02, 'the weight has to move onto one leg'
+
+
 def test_two_figures_in_their_lanes_pass():
     """the engine draws and judges two figures without inventing a failure"""
     spec = _two_figure_scene()

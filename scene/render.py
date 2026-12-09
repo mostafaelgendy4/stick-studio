@@ -616,7 +616,11 @@ class Scene:
         p = rig.clip_pose_at(spec.get('clip', 'walk'), t * spec.get('speed', 1.0))
         w = keyed(spec.get('stand', []), t, ['w']).get('w', 0.0)
         if w > 0:
-            p = rig.blend(p, rig.STAND, clamp(w, 0, 1))
+            # the weight may overshoot a little past the settled pose: that overshoot
+            # is the settle a body makes when it stops, and it is the difference
+            # between someone who quit and someone switched off
+            target = rig.POSES.get(str(spec.get('stand_pose', 'stand')), rig.STAND)
+            p = rig.blend(p, target, clamp(w, 0, 1.2))
         # a scene may add wrist flex on top of the clip, after the stand blend so a
         # settled figure keeps the grip it was given: the hand turns, and a prop
         # attached with rot='hand' turns with it
@@ -1105,6 +1109,26 @@ class Scene:
                 if not (hb[2] < ib[0] - LABEL_GAP or hb[0] > ib[2] + LABEL_GAP
                         or hb[3] < ib[1] - LABEL_GAP or hb[1] > ib[3] + LABEL_GAP):
                     hard.append('hud-over-figure:%s %s' % (figs[i].get('id', i), txt))
+        # a figure that has finished stopping stays stopped: once the settle has
+        # arrived, the body may not keep travelling or keep twitching, because a
+        # clip running underneath a settled pose is what reads as switched off
+        dt = 1.0 / float(self.s['fps'])
+        for i, f in enumerate(figs):
+            keys = f.get('stand') or []
+            if not keys:
+                continue
+            w0 = keyed(keys, t, ['w']).get('w', 0.0)
+            w1 = keyed(keys, t + dt, ['w']).get('w', 0.0)
+            if w0 > 1.15:
+                hard.append('settle-overshoot-too-large:%s %.2f'
+                            % (f.get('id', i), w0))
+            if abs(w0 - 1.0) < 1e-3 and abs(w1 - 1.0) < 1e-3:
+                J1 = self.figure_joints(f, t + dt)
+                d = math.hypot(J1['hip'][0] - Js[i]['hip'][0],
+                               J1['hip'][1] - Js[i]['hip'][1])
+                if d > 1.0:
+                    hard.append('figure-not-settled:%s %.1f px in one frame'
+                                % (f.get('id', i), d))
         # a figure keeps its own lane when the scene declares one
         lanes = self.s.get('lanes') or {}
         for i, J in enumerate(Js):

@@ -204,6 +204,18 @@ STAND = base_pose(dict(lean=4.0, head=0.0, tN=6.0, kN=8.0, fN=0.0, tF=-6.0, kF=1
                        aN=3.0, eN=10.0, aF=-3.0, eF=10.0))
 STAND['hipY'] = solve_hipY(STAND, RIG)
 
+# Someone who quit, not someone switched off. Weight goes over the far leg, the
+# near knee stays soft, the chest drops a little forward and the arms hang still
+# in front of the hips. Nothing here bends far enough to read as an injury.
+QUIT = base_pose(dict(lean=9.0, head=-11.0,
+                      tN=11.0, kN=26.0, fN=10.0,
+                      tF=-3.0, kF=3.0, fF=-1.0,
+                      aN=4.0, eN=9.0, aF=-4.0, eF=9.0,
+                      dx=0.05))
+QUIT['hipY'] = solve_hipY(QUIT, RIG)
+
+POSES = {'stand': STAND, 'quit': QUIT}
+
 def blend(a, b, w):
     out = {}
     for k, v in a.items():
