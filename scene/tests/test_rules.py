@@ -480,8 +480,35 @@ def test_a_quit_settle_passes():
         assert not [h for h in hard if h.startswith(('figure-not-settled',
                                                     'settle-overshoot'))], (t, hard)
     q = rig.POSES['quit']
-    assert q['kN'] > q['kF'] + 10, 'the near knee must be the soft one'
+    # both feet stay on the floor: a foot that is about to leave it reads as a
+    # stride frame, and a still figure must not be mistakable for a walking one
+    assert q['fN'] == 0.0 and q['fF'] == 0.0, 'both feet planted, flat'
     assert q['dx'] > 0.02, 'the weight has to move onto one leg'
+    assert q['shDrop'] > 0.02, 'a shoulder has to drop'
+    assert q['head'] < -8.0, 'the head has to drop'
+
+
+def test_every_counter_change_has_a_tick():
+    """the number and the tick come from one set of keys, so a number that changes
+    in silence is a defect and not a mixing choice"""
+    import sound
+    spec = _hud_scene(keys=[{'t': 0.0, 'v': 0}, {'t': 2.0, 'v': 1},
+                            {'t': 4.0, 'v': 2}, {'t': 6.0, 'v': 3}])
+    spec['props'] = []
+    cues = sound.scene_cues(spec)
+    ticks = [c[0] for c in cues if c[3] == 'hud.tick']
+    assert ticks == [2.0, 4.0, 6.0], ticks
+
+
+def test_a_counter_standing_down_does_not_tick():
+    """a number that is not on screen cannot make a sound"""
+    import sound
+    spec = _hud_scene(keys=[{'t': 0.0, 'v': 0}, {'t': 2.0, 'v': 1},
+                            {'t': 4.0, 'v': 2}, {'t': 6.0, 'v': 3}],
+                      hide=[[3.0, 5.0]])
+    spec['props'] = []
+    ticks = [c[0] for c in sound.scene_cues(spec) if c[3] == 'hud.tick']
+    assert ticks == [2.0, 6.0], ticks
 
 
 def test_two_figures_in_their_lanes_pass():

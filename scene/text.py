@@ -122,7 +122,8 @@ def plan(spec):
         items.append(dict(role=role, text=text, t0=round(t0, 4), t1=round(t1, 4),
                           size=it.get('size') or ROLE[role]['size'],
                           font=ROLE[role]['weight'], upper=ROLE[role]['upper'],
-                          tracking=ROLE[role]['tracking'], alpha=ROLE[role]['alpha']))
+                          tracking=ROLE[role]['tracking'], alpha=ROLE[role]['alpha'],
+                          **({'align': it['align']} if it.get('align') else {})))
     items.sort(key=lambda i: i['t0'])
     # a label rides its character and may sit on screen for the whole video, so it
     # is its own track: the one-at-a-time rule is about the lines the viewer reads

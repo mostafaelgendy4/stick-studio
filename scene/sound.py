@@ -225,6 +225,19 @@ def scene_cues(spec):
                 cues.append((t, 'riser', 0.35, 'light rise'))
                 break
             prev = cur
+    # the counter ticks on the numbers it shows, read from the same keys the picture
+    # reads: the digits and the ticks cannot drift apart because there is one source
+    hud = spec.get('hud') or {}
+    hk = hud.get('keys') or []
+    if hk:
+        hide = hud.get('hide') or []
+        prev = None
+        for k in hk:
+            cur = (hud.get('format', '%d') % k['v']).strip()
+            hidden = any(a <= k['t'] <= b for a, b in hide)
+            if prev is not None and cur != prev and not hidden:
+                cues.append((k['t'], 'tick', 0.35, 'hud.tick'))
+            prev = cur
     # footfalls are not made here: figure_cues reads the drawn toes, which is the
     # only place a contact frame is true for the pose that is actually rendered
     cues.sort()
