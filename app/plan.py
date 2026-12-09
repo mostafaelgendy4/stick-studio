@@ -45,9 +45,11 @@ def build(prompt):
     a_name, b_name = spec['text']['header']['text'].split(' VS ')
     spec['publish'] = {
         'title': '%s vs %s' % (a_name.title(), b_name.title()),
-        'description': ('Two figures, one ground, twelve seconds.\n\n'
+        # the duration comes from the scene, never from a number typed here: this
+        # said "twelve seconds" for a day after the clip became twenty-four
+        'description': ('Two figures, one ground, %g seconds.\n\n'
                         'Made from one line of text: "%s".\n\n{credits}'
-                        % prompt.strip().rstrip('.')),
+                        % (spec['duration'], prompt.strip().rstrip('.'))),
     }
     spec['chosen'] = {
         'archetype': 'versus',
@@ -57,10 +59,9 @@ def build(prompt):
                      'does': 'keeps walking'},
                     {'id': 'B', 'side': b_name, 'clip': 'cmu 16_35 run',
                      'does': 'runs, then stops'}],
-        'missing': ['the live number between them',
-                    'a label on each figure',
-                    'a twist that turns, not just stops',
-                    '60 fps'],
+        'missing': ['an arena that is not one shared road',
+                    'the topic\'s own names on screen',
+                    'a twist that turns, not just stops'],
         'length_s': spec['duration'],
     }
     return spec

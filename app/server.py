@@ -136,6 +136,14 @@ def worker():
 
 # --------------------------------------------------------------------- the pages
 
+PAGE_BG = '#07080c'
+CARD_BG = '#101218'
+LABEL = '#a8aec0'          # 8.45:1 on a card: a scan line has to be readable, not subtle
+MUTED = '#8b90a0'
+ACCENT = '#ffb04a'
+BADGE = '#c9a04a'           # the "no engine yet" badge, a warning that must still be readable
+BADGE_EDGE = '#4a3c1c'
+
 CSS = """
  :root{color-scheme:dark}
  *{box-sizing:border-box}
@@ -147,7 +155,7 @@ CSS = """
  .card h2{font-size:17px;margin:0 0 10px;display:flex;gap:10px;align-items:baseline}
  .num{color:#ffb04a;font-variant-numeric:tabular-nums;font-size:14px;min-width:22px}
  dl{margin:0;display:grid;grid-template-columns:104px 1fr;gap:6px 12px;font-size:14.5px}
- dt{color:#7e8496;text-transform:uppercase;letter-spacing:.08em;font-size:11px;padding-top:3px}
+ dt{color:__LABEL__;text-transform:uppercase;letter-spacing:.08em;font-size:11.5px;font-weight:600;padding-top:3px}
  dd{margin:0;color:#d6d9e2}
  button{font:600 15px inherit;padding:11px 16px;border:0;border-radius:11px;background:#ffb04a;
         color:#12141b;cursor:pointer}
@@ -156,7 +164,7 @@ CSS = """
  .pick{margin-top:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
  .badge{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#8b90a0;
         border:1px solid #2b2f3a;border-radius:999px;padding:3px 9px}
- .badge.no{color:#c9a04a;border-color:#4a3c1c}
+ .badge.no{color:__BADGE__;border-color:__BADGE_EDGE__}
  textarea,input[type=text],input[type=number]{width:100%;background:#12141b;color:#e9e9ee;
         border:1px solid #262a36;border-radius:12px;padding:12px;font:15px/1.5 inherit}
  label{display:block;font-size:13px;color:#8b90a0;margin:16px 0 6px}
@@ -166,7 +174,8 @@ CSS = """
       margin:0 0 16px;font-size:14px}
  .ok{background:#12200f;border:1px solid #2c4a24;color:#b6e6a8;border-radius:12px;padding:12px 14px;
      margin:0 0 16px;font-size:14px}
- a{color:#ffb04a}
+ a{color:__ACCENT__;text-decoration:underline;text-underline-offset:2px}
+ a:focus-visible,button:focus-visible{outline:2px solid __ACCENT__;outline-offset:3px}
  a.dl{display:block;margin-top:18px;padding:16px;border-radius:14px;background:#ffb04a;color:#12141b;
       text-decoration:none;text-align:center;font-weight:600}
  pre{white-space:pre-wrap;background:#12141b;border:1px solid #262a36;border-radius:12px;padding:14px;
@@ -182,7 +191,7 @@ def page(title, body, sub=''):
             '<title>%s</title><style>%s</style><div class="wrap">%s<h1>%s</h1>%s%s</div>'
             % (html.escape(title), CSS,
                '<div class="top"><span class="muted">stick studio</span>'
-               '<a class="muted" href="/settings">settings</a></div>',
+               '<a href="/settings">settings</a></div>',
                html.escape(title), '<p class="sub">%s</p>' % html.escape(sub) if sub else '', body))
 
 
@@ -232,7 +241,7 @@ def stage_two(topic, error=''):
     body = (('<div class="err">%s</div>' % html.escape(error) if error else '')
             + '<div class="card"><h2>%s</h2><dl><dt>arena</dt><dd>%s</dd>'
               '<dt>hud</dt><dd>%s</dd></dl>'
-              '<div class="pick"><a class="muted" href="/">change the topic</a></div></div>'
+              '<div class="pick"><a href="/">change the topic</a></div></div>'
               % (html.escape(topic['title']), html.escape(topic['arena']), html.escape(topic['hud']))
             + ''.join(rows)
             + '<p class="muted">%s</p>' % html.escape(stage.ASK_ACTION)
@@ -268,7 +277,7 @@ def settings_page(settings, errors=(), saved=False, submitted=None):
             '<p class="muted">%d in the queue. Empty is fine: the studio then draws from its '
             'own library of 30.</p></div>'
             '<div class="pick"><button type="submit">Save</button>'
-            '<a class="muted" href="/">back to the studio</a></div></form>'
+            '<a href="/">back to the studio</a></div></form>'
             % (html.escape(str(s.get('per_day', 2))), html.escape(str(s.get('catchup_days_max', 2))),
                html.escape('\n'.join(topics)), len(topics)))
     return page('Settings', body, 'What the daily run makes, and from which topics.')
@@ -298,6 +307,10 @@ def job_page(jid):
 
 
 # -------------------------------------------------------------------- the server
+
+CSS = (CSS.replace('__LABEL__', LABEL).replace('__ACCENT__', ACCENT)
+          .replace('__BADGE__', BADGE).replace('__BADGE_EDGE__', BADGE_EDGE))
+
 
 class H(BaseHTTPRequestHandler):
     def log_message(self, fmt, *args):
