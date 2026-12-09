@@ -30,7 +30,7 @@ SCALE = _video1.SCALE
 # the acts: both run, one stops, the word lands. Every cue and every camera move
 # is keyed off these three times so the picture, the counter and the sound cannot
 # drift apart.
-ACT_RUN, ACT_STOP, ACT_SLAM = 11.0, 19.0, 20.0
+ACT_RUN, ACT_STOP, ACT_SLAM = 11.0, 19.0, 20.6
 
 
 def _tick_keys(t0, t1, v0, v1):

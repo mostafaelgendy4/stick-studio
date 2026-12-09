@@ -511,6 +511,35 @@ def test_a_counter_standing_down_does_not_tick():
     assert ticks == [2.0, 6.0], ticks
 
 
+def test_the_walk_forearm_never_swings_past_forty_degrees():
+    """the baked walk folded the forearm to 68 degrees at its worst phase, which is
+    a bar across the chest rather than an arm; the clip is bounded where it is read"""
+    c = rig.clip('walk')
+    dur = c['dur']
+    worst = 0.0
+    for i in range(len(c['frames']) * 4):
+        p = rig.clip_pose_at('walk', dur * i / (len(c['frames']) * 4))
+        for s in ('N', 'F'):
+            worst = max(worst, abs(p['a' + s] + p['e' + s]))
+    assert worst <= 41.0, worst
+
+
+def test_the_walk_elbow_stays_inside_a_walking_band():
+    c = rig.clip('walk')
+    dur = c['dur']
+    for i in range(len(c['frames']) * 4):
+        p = rig.clip_pose_at('walk', dur * i / (len(c['frames']) * 4))
+        for s in ('N', 'F'):
+            assert 13.9 <= p['e' + s] <= 28.1, (s, p['e' + s])
+
+
+def test_the_raw_walk_really_breaks_those_bounds():
+    """a bound that the source already satisfies would prove nothing"""
+    c = rig.clip('walk')
+    elbows = [f['eN'] for f in c['frames']] + [f['eF'] for f in c['frames']]
+    assert max(elbows) > 28.1, max(elbows)
+
+
 def test_two_figures_in_their_lanes_pass():
     """the engine draws and judges two figures without inventing a failure"""
     spec = _two_figure_scene()

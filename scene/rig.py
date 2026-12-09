@@ -188,6 +188,42 @@ def clip_pose(f):
     p['hipY'] = max(0.05, solve_hipY(p, RIG))
     return p
 
+# Retarget artefact: the baked walk folds the elbow further than a walking arm
+# ever does, and because the forearm is drawn from the elbow angle the fold reads
+# as a stub against the chest at the phase where the upper arm swings forward.
+# The band is applied where the clip is read, so every scene using the walk gets
+# the same arm, not just the one that showed the defect.
+# The elbow band alone was not enough: a forward-swung upper arm plus a legal
+# elbow still put the forearm nearly horizontal, which reads as a bar sticking out
+# of the chest. What the eye rejects is the forearm's own angle, so that is what
+# is bounded - a walking forearm never swings past 40 degrees from vertical.
+ELBOW_BAND = {'walk': (14.0, 28.0)}
+FOREARM_MAX = {'walk': 40.0}
+ARM_BIAS = {'walk': (12.0, -10.0)}
+
+
+def elbow_band(name, p):
+    band = ELBOW_BAND.get(name)
+    if not band:
+        return p
+    lo, hi = band
+    fmax = FOREARM_MAX.get(name)
+    out = dict(p)
+    # staging: in a side view the near arm belongs in front of the body and the far
+    # arm behind it. Without the bias both hang across the torso line, where a limb
+    # that crosses another limb reads as one shape.
+    bias = ARM_BIAS.get(name, (0.0, 0.0))
+    out['aN'] = out.get('aN', 0.0) + bias[0]
+    out['aF'] = out.get('aF', 0.0) + bias[1]
+    for s in ('N', 'F'):
+        a = out.get('a' + s, 0.0)
+        e = min(max(out.get('e' + s, 0.0), lo), hi)
+        if fmax is not None:
+            e = min(e, max(lo, fmax - a))
+        out['e' + s] = e
+    return out
+
+
 def clip_pose_at(name, t):
     c = clip(name)
     dur = c['dur']; fr = c['frames']; n = len(fr)
@@ -204,7 +240,7 @@ def clip_pose_at(name, t):
     if c.get('loop'):
         out = dict(out)
         out['dx'] = 0.0
-    return out
+    return elbow_band(name, out)
 STAND = base_pose(dict(lean=4.0, head=0.0, tN=6.0, kN=8.0, fN=0.0, tF=-6.0, kF=10.0, fF=0.0,
                        aN=3.0, eN=10.0, aF=-3.0, eF=10.0))
 STAND['hipY'] = solve_hipY(STAND, RIG)

@@ -678,25 +678,35 @@ class Scene:
         # are off unless the scene asks for them, so no render that leaves the
         # machine can carry a debug dot.
         marks = bool((self.s.get('debug') or {}).get('joints'))
-        for L, c, s in ((J['legF'], far, .78), (J['legN'], col, 1.0)):
+        # Layer order is part of the drawing, not a detail: the far limbs belong
+        # behind the body and the near limbs in front. Drawn all before the torso,
+        # a far arm that swings across the chest is hidden by the torso line and
+        # only its tip shows - which reads as a stub sticking out of the chest.
+        def limb(L, c, s):
             self.seg(d, cam, L['hip'], L['knee'], lw * 1.6 * s, lw * 1.22 * s, c)
             self.seg(d, cam, L['knee'], L['ankle'], lw * 1.22 * s, lw * .94 * s, c)
             self.seg(d, cam, L['ankle'], L['toe'], lw * .98 * s, lw * 1.3 * s, c)
             if marks:
                 self.dot(d, cam, L['toe'], lw * .62 * s, c)
-        for A, c, s in ((J['armF'], far, .78), (J['armN'], col, 1.0)):
+
+        def arm(A, c, s):
             self.seg(d, cam, A['sh'], A['elbow'], lw * 1.45 * s, lw * 1.08 * s, c)
             self.seg(d, cam, A['elbow'], A['wrist'], lw * 1.08 * s, lw * .92 * s, c)
             self.seg(d, cam, A['wrist'], A['hand'], lw * .92 * s, lw * .84 * s, c)
             if marks:
                 self.dot(d, cam, A['wrist'], lw * .84 * s, c)
                 self.dot(d, cam, A['hand'], lw * .95 * s, c)
+
+        limb(J['legF'], far, .78)
+        arm(J['armF'], far, .78)
         self.seg(d, cam, J['hipF'], J['hipN'], lw * 1.3, lw * 1.3, col)
         self.seg(d, cam, J['shF'], J['shN'], lw * 1.3, lw * 1.3, col)
         self.seg(d, cam, J['hip'], J['shC'], lw * 1.72, lw * 1.62, col)
         self.seg(d, cam, J['shC'], (J['head'][0], J['head'][1] + rig.RIG['head_r'] * sc - 2),
                  lw * 1.05, lw * 1.0, col)
         self.dot(d, cam, J['head'], rig.RIG['head_r'] * sc, col)
+        limb(J['legN'], col, 1.0)
+        arm(J['armN'], col, 1.0)
 
     # ---------- props ----------
     def draw_props(self, base, cam, t, glow, J=None):
