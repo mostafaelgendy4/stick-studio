@@ -1,0 +1,218 @@
+{
+ "size": [
+  1080,
+  1920
+ ],
+ "fps": 30,
+ "duration": 34.0,
+ "ground": 1826.0,
+ "palette": {
+  "bg": "#05060a",
+  "bgBottom": "#0b0d14"
+ },
+ "vignette": 0.55,
+ "light": {
+  "x": 0,
+  "y": 0,
+  "radius": 1500,
+  "color": "#3a2a2a",
+  "keys": [
+   {
+    "t": 0.0,
+    "intensity": 0.55
+   },
+   {
+    "t": 34.0,
+    "intensity": 0.8
+   }
+  ]
+ },
+ "camera": {
+  "keys": [
+   {
+    "t": 0.0,
+    "zoom": 1.04,
+    "cx": 713.076923076923,
+    "cy": 1420
+   },
+   {
+    "t": 34.0,
+    "zoom": 1.12,
+    "cx": 10103.452944606897,
+    "cy": 1420
+   }
+  ]
+ },
+ "figure": {
+  "clip": "walk",
+  "speed": 1.0,
+  "scale": 1.38,
+  "lw": 8.0,
+  "color": "#f4f5f7",
+  "keys": [
+   {
+    "t": 0.0,
+    "x": 900.0
+   },
+   {
+    "t": 34.0,
+    "x": 10277.024373178327
+   }
+  ]
+ },
+ "caption": {
+  "text": "",
+  "size": 40,
+  "y": 0.5
+ },
+ "watermark": {
+  "text": "",
+  "size": 30,
+  "y": 0.92
+ },
+ "props": [
+  {
+   "type": "ground",
+   "y": 1826.0,
+   "color": "#08080c",
+   "line": "#22242c"
+  },
+  {
+   "type": "road",
+   "y": 1826.0,
+   "offset": 92,
+   "color": "#15171e"
+  },
+  {
+   "type": "bars",
+   "id": "chart",
+   "x": 500.0,
+   "y": 1826.0,
+   "w": 190.0,
+   "gap": 100.0,
+   "max_h": 500.0,
+   "heights": [
+    0.3,
+    0.303,
+    0.309,
+    0.317,
+    0.326,
+    0.338,
+    0.351,
+    0.365,
+    0.38,
+    0.397,
+    0.415,
+    0.433,
+    0.453,
+    0.474,
+    0.496,
+    0.519,
+    0.543,
+    0.568,
+    0.593,
+    0.62,
+    0.647,
+    0.675,
+    0.704,
+    0.734,
+    0.765,
+    0.796,
+    0.828,
+    0.861,
+    0.895,
+    0.929,
+    0.964,
+    1.0
+   ],
+   "color": "#3a4152",
+   "top": "#5f6a80",
+   "accent": "#ffb04a",
+   "accent_i": -1,
+   "accent_live": true,
+   "axis": "#3b414f",
+   "behind": true,
+   "keys": [
+    {
+     "t": 0.0,
+     "reveal": 0.0
+    },
+    {
+     "t": 33.0,
+     "reveal": 1.0
+    }
+   ]
+  }
+ ],
+ "text": {
+  "safe": "shorts",
+  "upper_align": "left",
+  "statement_y": 442.0,
+  "header": {
+   "text": "THE LONG GAME",
+   "size": 26,
+   "tracking": 7
+  },
+  "items": [
+   {
+    "role": "label",
+    "line": "PIPELINE",
+    "t0": 0.3,
+    "t1": 34.2
+   },
+   {
+    "role": "statement",
+    "size": 36,
+    "t0": 1.2,
+    "t1": 5.0,
+    "line": "Pipeline test: one figure, one chart"
+   },
+   {
+    "role": "event",
+    "event": "figure1.footfall",
+    "after": 5.4,
+    "word": "ONE"
+   },
+   {
+    "role": "event",
+    "event": "figure1.footfall",
+    "after": 14.0,
+    "word": "SIX"
+   },
+   {
+    "role": "event",
+    "event": "figure1.footfall",
+    "after": 23.5,
+    "word": "TWELVE"
+   },
+   {
+    "role": "statement",
+    "size": 36,
+    "t0": 26.4,
+    "t1": 30.6,
+    "line": "The chart was the walking."
+   },
+   {
+    "role": "slam",
+    "size": 78,
+    "t0": 30.9,
+    "t1": 34.2,
+    "line": "CHART."
+   }
+  ]
+ },
+ "publish": {
+  "title": "Pipeline test: one figure, one chart",
+  "description": "Pipeline test: one figure, one chart\n\nMade from one line of text, thirty-four seconds, one metaphor.\n\n{credits}."
+ },
+ "chosen": {
+  "archetype": "walk a chart",
+  "because": "the prompt reads as slow progress, which is the one archetype built so far",
+  "clip": "cmu 07_01 walk",
+  "label": "PIPELINE",
+  "slam": "CHART.",
+  "statement": "Pipeline test: one figure, one chart",
+  "length_s": 34.0,
+  "accent": "#ffb04a"
+ }
+}

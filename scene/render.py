@@ -15,6 +15,9 @@ import text as textlayer
 
 SS = 1.5                     # supersample factor
 LABEL_GAP = 14.0             # output px a label keeps from any bar edge
+GLOW_TAIL = 65.0             # output px the figure's glow visibly reaches: the blur
+                             # radius is 26, and a Gaussian that wide is still legible
+                             # at about two and a half times its radius
 FONT_DIR = "/usr/share/fonts/truetype/dejavu/"
 
 
@@ -44,6 +47,21 @@ def point_in_poly(pt, poly):
 def n_span(pr):
     """how many bars a set declares, whether or not they have started to grow"""
     return max(1, len(pr.get('heights') or []))
+
+
+def _seg_box_dist(a, b, box, n=24):
+    """Distance from a segment to an axis-aligned box, zero when they touch.
+    Sampled along the segment: a bone is short, and 24 steps put the error well
+    under a pixel."""
+    x0, y0, x1, y1 = box
+    best = 1e9
+    for i in range(n + 1):
+        px = a[0] + (b[0] - a[0]) * i / n
+        py = a[1] + (b[1] - a[1]) * i / n
+        d = math.hypot(max(x0 - px, 0.0, px - x1), max(y0 - py, 0.0, py - y1))
+        if d < best:
+            best = d
+    return best
 
 
 def box_corners(x, y, w, h, rot=0.0):
@@ -238,40 +256,49 @@ class Scene:
         return (f.getlength(text) + tracking * SS * max(0, len(text) - 1)) / SS
 
     def label_pos(self, it, J, cam):
-        """where a character label sits: just outside the figure's head, on the
-        side that has room inside the safe area, following the figure"""
+        """Where a character label sits: beside the figure, clear of its ink and glow
+        by LABEL_GAP, clear of every bar by the same gap, inside the safe area, above
+        the ground. A tight frame gets a lifted label rather than a crowded one."""
         geo = self.text_geo or {}
         safe = geo.get('safe') or (48, 288, 888, 1248)
-        w = it['w']
-        gap = 30.0
-        # the label clears the figure's whole silhouette, not just its head: an arm
-        # swinging out at hip height is what the first cut ran into
-        bx0, by0, bx1, by1 = self.figure_box(J)
-        fx0, fy0 = cam((bx0, by0))
-        fx1, _ = cam((bx1, by1))
-        x = fx1 + gap
-        if x + w > safe[2] - 4:
-            x = fx0 - gap - w
-        x = max(safe[0] + 4, min(x, safe[2] - 4 - w))
-        # baseline at hip height, the way a character label sits on a figure, and
-        # lifted clear of any bar in its own column: the bar set is a rectangle we
-        # already know, so the label clears it by construction rather than by luck
-        _, hip_y = cam(J['hip'])
+        w, h = it['w'], it['size'] * 1.35
         rise = it.get('rise', 0.0)
-        y = hip_y - it['size'] * 0.80 + rise
-        x = self._clear_of_bars(cam, x, y - rise, w, it['size'] * 1.35, safe,
-                                self.figure_box_screen(J, cam))
-        top = self._bar_top_frame(cam, x, x + w, getattr(self, '_t', 0.0))
-        if top is not None and top < y - rise + it['size'] * 1.35 + LABEL_GAP:
-            y = top - LABEL_GAP - it['size'] * 1.35 + rise
-        # no room to shift clear of a bar edge: lift over it instead. The column is
-        # widened by the same gap, so a bar that is merely near still lifts the label
-        g = self._bar_gap(cam, x, y - rise, w, it['size'] * 1.35)
-        if g is not None and g < LABEL_GAP:
-            top = self._bar_top_near(cam, x, w, getattr(self, '_t', 0.0))
-            if top is not None:
-                y = top - LABEL_GAP - it['size'] * 1.35 + rise
-        return x, y
+        t = getattr(self, '_t', 0.0)
+        fbx0, fby0, fbx1, fby1 = self.figure_ink_box(J, cam)
+        x0 = fbx1 + LABEL_GAP
+        if x0 + w > safe[2] - 4:
+            x0 = fbx0 - LABEL_GAP - w
+        x0 = max(safe[0] + 4, min(x0, safe[2] - 4 - w))
+        _, hip_y = cam(J['hip'])
+        top0 = hip_y - it['size'] * 0.80
+        bar_top = self._bar_top_near(cam, x0, w, t, pad=LABEL_GAP)
+        if bar_top is not None and bar_top < top0 + h + LABEL_GAP:
+            top0 = bar_top - LABEL_GAP - h
+        away = -1.0 if (x0 + w / 2.0) < (fbx0 + fbx1) / 2.0 else 1.0
+        cands = [(x0 + away * LABEL_GAP * k, top0) for k in (0, 1, 2, 3, 4, 6)]
+        if bar_top is not None:
+            cands.append((x0, bar_top - LABEL_GAP - h))
+        cands.append((x0, fby0 - LABEL_GAP - h))        # over the figure's head, glow
+        cands.append((fbx0 - LABEL_GAP - w, top0))      # fully left of the ink
+        cands.append((fbx1 + LABEL_GAP, top0))          # fully right of the ink
+        gy = (self.ground - cam.cy) * cam.z + cam.H / 2.0
+        best = None
+        for xx, top in cands:
+            if xx < safe[0] + 4 or xx + w > safe[2] - 4:
+                continue
+            box = (xx, top, xx + w, top + h)
+            gb = self._bar_gap(cam, xx, top, w, h, t)
+            gf = self.label_figure_gap(box, J, cam)
+            score = min(gb if gb is not None else 1e9, gf)
+            if box[3] > gy:                 # a label in the floor is not a label
+                score = -1e9
+            if score >= LABEL_GAP:
+                return xx, top + rise
+            if best is None or score > best[0]:
+                best = (score, xx, top)
+        if best is not None:
+            return best[1], best[2] + rise
+        return x0, top0 + rise
 
     def _bar_top_near(self, cam, x, w, t=None, pad=None):
         """the highest bar top in the label's column widened by the gap"""
@@ -391,6 +418,50 @@ class Scene:
         return sum(fnt.getlength(c) + tracking for c in text) - tracking
 
     # ---------- the figure ----------
+    def figure_strokes(self, J, lw=None):
+        """Every segment draw_figure paints, in world coords, with its stroke width.
+        Drawing and every clearance test read this one list, so what is measured is
+        what is on screen."""
+        lw = (self.s.get('figure', {}) or {}).get('lw', 8.0) if lw is None else lw
+        sc = J['scale']
+        lw = lw * sc
+        out = []
+        for L, k in ((J['legF'], .78), (J['legN'], 1.0)):
+            out += [(L['hip'], L['knee'], lw * 1.6 * k), (L['knee'], L['ankle'], lw * 1.22 * k),
+                    (L['ankle'], L['toe'], lw * .98 * k)]
+        for A, k in ((J['armF'], .78), (J['armN'], 1.0)):
+            out += [(A['sh'], A['elbow'], lw * 1.45 * k), (A['elbow'], A['wrist'], lw * 1.08 * k),
+                    (A['wrist'], A['hand'], lw * .92 * k)]
+        out += [(J['hipF'], J['hipN'], lw * 1.3), (J['shF'], J['shN'], lw * 1.3),
+                (J['hip'], J['shC'], lw * 1.72),
+                (J['shC'], (J['head'][0], J['head'][1] + rig.RIG['head_r'] * sc - 2), lw * 1.05)]
+        out.append((J['head'], J['head'], rig.RIG['head_r'] * sc * 2))
+        return out
+
+    def figure_ink_box(self, J, cam):
+        """The figure as it appears on screen: every stroke's extent plus the glow
+        that spreads from it. Placement works from this box, so a label placed
+        beside it is clear of what a viewer sees, not of the joint points."""
+        x0 = y0 = 1e9
+        x1 = y1 = -1e9
+        for p0, p1, w in self.figure_strokes(J):
+            a, b = cam(p0), cam(p1)
+            r = cam.w(w / 2.0) + GLOW_TAIL
+            x0 = min(x0, a[0] - r, b[0] - r)
+            x1 = max(x1, a[0] + r, b[0] + r)
+            y0 = min(y0, a[1] - r, b[1] - r)
+            y1 = max(y1, a[1] + r, b[1] + r)
+        return (x0, y0, x1, y1)
+
+    def label_figure_gap(self, box, J, cam):
+        """The smallest gap between a text box and the figure as it is drawn: every
+        painted segment, its stroke half-width, and the glow that spreads from it."""
+        best = None
+        for p0, p1, w in self.figure_strokes(J):
+            d = _seg_box_dist(cam(p0), cam(p1), box) - cam.w(w / 2.0) - GLOW_TAIL
+            best = d if best is None else min(best, d)
+        return best if best is not None else 1e9
+
     def figure_box_screen(self, J, cam):
         """The figure's silhouette as a box in output pixels. One geometry, read by
         the text validator and by the label placement, so the space the label avoids
@@ -1008,6 +1079,10 @@ class Scene:
                     # clear of the silhouette, and never in the floor
                     if overlap:
                         hard.append('label-over-figure:' + label)
+                    # clearing the box is not clearing the figure: the ink is wider
+                    # than the joints and the glow reaches further still
+                    if self.label_figure_gap(tb, J, cam) < LABEL_GAP:
+                        hard.append('label-too-close-to-figure:' + label)
                     gy = (self.ground - cy2) * z2 + self.H / 2
                     if tb[3] > gy:
                         hard.append('label-below-ground:' + label)

@@ -342,6 +342,22 @@ def test_label_over_bar_is_hard():
     assert [h for h in hard if h.startswith('label-over-bar')], hard
 
 
+def test_label_too_close_to_figure_is_hard():
+    """The frame the owner caught by eye: the label cleared the joint box and still sat
+    inside the figure's glow, so the word ran into the leg. The scene is the real one
+    from the pipeline test, frame 661, and placement is broken on purpose to put the
+    label back where it was."""
+    spec = json.load(open(os.path.join(HERE, 'fixtures', 'pipeline-test.json')))
+    S = render.Scene(spec)
+    t = 661.0 / spec['fps']
+    J = S.figure_joints(spec['figure'], t)
+    hard, _dg = S.validate_frame(t, J)
+    assert not [h for h in hard if h.startswith('label-')], hard
+    S.label_pos = lambda it, JJ, cc: (462.0, 1061.6 + it.get('rise', 0.0))
+    hard, _dg = S.validate_frame(t, J)
+    assert [h for h in hard if h.startswith('label-too-close-to-figure')], hard
+
+
 def test_label_too_close_to_bar_is_hard():
     """a label that clears a bar by two pixels is not clear: the eye reads it as
     part of the bar. The fixture is the case that used to pass by a hair - the
