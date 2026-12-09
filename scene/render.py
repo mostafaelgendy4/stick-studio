@@ -648,6 +648,16 @@ class Scene:
             clip_t = t * spec.get('speed', 1.0)
         p = rig.clip_pose_at(spec.get('clip', 'walk'), clip_t,
                              spec.get('arm_cap'))
+        if gt:
+            # the torso and the forearms arrive a frame or two after the hips do.
+            # This is most of the difference between a body and a puppet, and it
+            # costs one extra sample of a clip that is already in memory.
+            lag = gt.get('lag', 0.055)
+            pl = rig.clip_pose_at(spec.get('clip', 'walk'),
+                                  tr.phase(max(0.0, t - lag)), spec.get('arm_cap'))
+            for f in ('lean', 'head', 'shDrop', 'eN', 'eF'):
+                if f in pl:
+                    p[f] = pl[f]
         w = keyed(spec.get('stand', []), t, ['w']).get('w', 0.0)
         if w > 0:
             # the weight may overshoot a little past the settled pose: that overshoot
@@ -690,6 +700,12 @@ class Scene:
                 p['t' + side] = r['thigh']
                 p['k' + side] = r['knee']
             J = rig.pose_joints(p)
+
+        if gt and gt.get('cycle', True):
+            # the planted foot is solved to the ground and the pelvis drop comes out
+            # of the knee, not out of a moved body (see gait.cycle_pass)
+            import gait
+            J, p = gait.cycle_pass(J, p, t, tr, rig.RIG, sc, gt)
 
         def T(pt):
             return (fx + (pt[0] - 540) * sc, self.ground + (pt[1] - 1290) * sc)
