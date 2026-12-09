@@ -211,6 +211,15 @@ def actions(topic, n=10, seed=None):
     if len(picked) < n:
         raise ValueError('only %d arenas exist, %d asked for' % (len(ARENAS), n))
 
+    # A topic whose ten cards are all unbuildable is a dead end on the screen: he
+    # picks, and the button says the renderer cannot do it. So one arena the
+    # renderer can build is always in the ten, at the cost of the weakest fit.
+    if not any(a['engine'] for a in picked):
+        buildable = next((a for a in scored if a['engine']), None)
+        if buildable is None:
+            raise ValueError('no arena can be built at all')
+        picked[-1] = buildable
+
     out = []
     for i, a in enumerate(picked, 1):
         if len(people) == 1:

@@ -57,6 +57,14 @@ def test_every_action_names_the_topic_own_contestants():
             assert name in a['difference'], (a['name'], name, a['difference'])
 
 
+def test_every_topic_offers_at_least_one_action_the_renderer_can_build():
+    """a stage where every card is disabled is a dead end, not a choice"""
+    for seed in ('2026-12-09', '2026-12-10', '2026-12-11', 'x', 'y'):
+        for t in stage.topics(seed=seed):
+            acts = stage.actions(t, seed=seed)
+            assert any(a['buildable'] for a in acts), (seed, t['title'])
+
+
 def test_the_same_seed_gives_the_same_answer():
     a = [t['id'] for t in stage.topics(seed='2026-12-09')]
     b = [t['id'] for t in stage.topics(seed='2026-12-09')]
