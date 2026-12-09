@@ -9,7 +9,9 @@ import os
 import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', '..', 'scene'))
 import stage  # noqa: E402
+import vs, text  # noqa: E402
 
 
 def test_five_topics_with_every_field_filled():
@@ -103,6 +105,37 @@ def test_an_empty_topic_is_refused():
             pass
         else:
             raise AssertionError('accepted %r' % (bad,))
+
+
+def test_a_topic_record_reaches_the_picture():
+    """the header, both names and the counter come from the record, not from a
+    string typed into the scene"""
+    t = {x['title']: x for x in stage.library()}['WHO GETS RICH?']
+    spec = vs.build(stage.record_for(t))
+    assert spec['text']['header']['text'] == 'WHO GETS RICH?', spec['text']['header']
+    lines = [i['line'] for i in spec['text']['items']]
+    assert any('CHASER' in l and 'BUILDER' in l for l in lines), lines
+    assert spec['hud']['unit'] == 'COINS', spec['hud']['unit']
+    assert spec['hud']['keys'][-1]['v'] == 30, spec['hud']['keys'][-1]
+    text.plan(spec)                                   # every line fits its slot
+
+
+def test_the_survivor_is_the_one_left_at_the_end():
+    t = {x['title']: x for x in stage.library()}['WHO GETS RICH?']
+    spec = vs.build(stage.record_for(t))
+    slam = [i['line'] for i in spec['text']['items'] if i['role'] == 'slam'][0]
+    assert slam == 'BUILDER.', slam
+
+
+def test_a_third_character_is_refused_not_dropped():
+    """the scene draws two lanes; a three-way topic says so instead of losing one"""
+    t = {x['title']: x for x in stage.library()}['WHO BECOMES THE BEST?']
+    try:
+        vs.build(stage.record_for(t))
+    except ValueError as e:
+        assert 'two lanes' in str(e), e
+    else:
+        raise AssertionError('a three-character topic was built as if it had two')
 
 
 def test_the_closing_questions_are_the_specs_words():

@@ -45,20 +45,151 @@ def _tick_keys(t0, t1, v0, v1):
     return keys
 
 
-def _pair(topic):
-    """the two sides of the topic. A topic with 'vs' in it names them; anything else
-    gets the pair the format is about."""
-    t = topic.strip().rstrip('.')
-    low = t.lower()
-    for sep in (' vs ', ' versus ', ' v '):
-        if sep in low:
-            i = low.index(sep)
-            return (t[:i].strip().upper()[:18], t[i + len(sep):].strip().upper()[:18])
-    return ('DISCIPLINE', 'MOTIVATION')
+# What the counter counts, and to what. The topic record's HUD line names the unit
+# in prose; this reads it into a unit and a target, and refuses a topic whose HUD
+# names nothing countable rather than counting days for a wall.
+COUNTERS = [
+    (('streak',), 'DAYS', 100),
+    (('day',), 'DAYS', 30),
+    (('kilometre',), 'KM', 42),
+    (('litre',), 'LITRES', 30),
+    (('net worth',), 'COINS', 30),
+    (('coin',), 'COINS', 30),
+    (('repetition',), 'REPS', 30),
+    (('kilogram',), 'KG', 200),
+    (('platform',), 'PLATFORMS', 30),
+    (('plank',), 'PLANKS', 12),
+    (('attempt',), 'TRIES', 87),
+    (('accuracy',), '%', 100),
+    (('crack',), '%', 100),
+    (('progress percentage',), '%', 100),
+    (('fatigue percentage',), '%', 100),
+    (('water percentage',), '%', 100),
+    (('depth',), 'M', 30),
+    (('altitude',), 'M', 30),
+    (('metre',), 'M', 30),
+    (('height',), 'M', 10),
+    (('step',), 'STEPS', 30),
+    (('year',), 'YEARS', 10),
+    (('follower',), 'FOLLOWERS', 30),
+    (('skill',), 'SKILL', 100),
+    (('distance',), 'KM', 42),
+]
+
+
+def counter_of(hud):
+    """the unit and the target the counter counts, from the topic's own HUD line"""
+    low = (hud or '').lower()
+    for keys, unit, to in COUNTERS:
+        if any(k in low for k in keys):
+            return {'unit': unit, 'to': to}
+    raise ValueError('the HUD line names no countable progress: %r' % (hud,))
+
+
+def record_of(topic):
+    """a topic record, from a record or from a line of text.
+
+    A record is the topic as the studio holds it: title, characters, the HUD line,
+    and the action's climax and why. A plain string is the old way in, kept so the
+    command line still works; it becomes a record with the pair it names and days
+    for a counter.
+    """
+    if isinstance(topic, dict):
+        rec = dict(topic)
+    else:
+        t = str(topic).strip().rstrip('.')
+        names = []
+        low = t.lower()
+        for sep in (' vs ', ' versus ', ' v '):
+            if sep in low:
+                i = low.index(sep)
+                names = [t[:i].strip().upper(), t[i + len(sep):].strip().upper()]
+                break
+        rec = {'title': t.upper(), 'hud': 'days',
+               'characters': [[n, 'as named'] for n in names] or
+                             [['DISCIPLINE', 'keeps going'], ['MOTIVATION', 'stops']],
+               'action': {'name': 'open road race',
+                          'climax': 'one figure stops dead at the counter while the other '
+                                    'keeps the same stride',
+                          'why': 'a shared course and a visible counter make the difference '
+                                 'impossible to argue with'}}
+    if not rec.get('title'):
+        raise ValueError('a topic needs a title')
+    chars = rec.get('characters') or []
+    if len(chars) != 2:
+        raise ValueError('the scene draws two lanes and %r names %d: %s'
+                         % (rec['title'], len(chars), ', '.join(c[0] for c in chars)))
+    # which of the two is still standing. The topic library writes its characters
+    # loser first and survivor last, so a record from the studio says so in order;
+    # a plain line of text names the survivor first, the way a title does.
+    if 'winner' not in rec:
+        rec['winner'] = 1 if isinstance(topic, dict) else 0
+    if rec['winner'] not in (0, 1):
+        raise ValueError('the winner is an index into the two characters: %r' % rec['winner'])
+    rec['counter'] = rec.get('counter') or counter_of(rec.get('hud'))
+    action = rec.get('action') or {}
+    if not action.get('climax') or not action.get('why'):
+        raise ValueError('the action for %r has no climax or no reason' % rec['title'])
+    return rec
+
+
+def header_size(title):
+    """one size for a short title, one for a long one, and a refusal past that: the
+    header strip is measured by the text layer, and a title that cannot fit it is a
+    title this scene cannot say"""
+    n = len(title)
+    if n <= 26:
+        return 26
+    if n <= 34:
+        return 22
+    raise ValueError('the title is %d characters and does not fit the header strip: %r'
+                     % (n, title))
+
+
+def _counter_keys(target):
+    """the counter climbs to the topic's own target: two thirds of it while both
+    figures run, the rest after one stops"""
+    first = int(round(target * 0.7))
+    return (_tick_keys(0.0, ACT_RUN, 0, first)
+            + _tick_keys(ACT_RUN, ACT_STOP, first, target)[1:]
+            + [{'t': DUR, 'v': float(target)}])
+
+
+def _story(rec, a_name, b_name):
+    """the text beats, in the record's own words.
+
+    The two names are introduced together in the first beat, because a viewer who
+    has to guess who is who for twenty seconds is watching a different film. Then
+    the reason the arena fits, the climax the action promises, the loser's name at
+    the moment they stop, and the survivor's name held to the cut.
+
+    The text layer measures every line against its own slot and refuses one that
+    does not fit. Nothing here is shortened to make it fit.
+    """
+    why = rec['action']['why'].strip().rstrip('.')
+    climax = rec['action']['climax'].strip().rstrip('.')
+    return [
+        {'role': 'statement', 'size': 36, 't0': 1.4, 't1': 5.0,
+         'line': '%s against %s.' % (b_name, a_name)},
+        {'role': 'statement', 'size': 36, 't0': 5.4, 't1': ACT_RUN - 1.2, 'line': why},
+        {'role': 'statement', 'size': 36, 't0': ACT_RUN + 1.2, 't1': ACT_RUN + 4.8,
+         'line': climax},
+        {'role': 'statement', 'size': 36, 't0': ACT_RUN + 5.2, 't1': ACT_STOP - 0.2,
+         'line': '%s stops.' % b_name},
+        {'role': 'slam', 'size': 78, 't0': ACT_SLAM, 't1': DUR + 0.2,
+         'align': 'left', 'line': '%s.' % a_name},
+    ]
 
 
 def build(topic='discipline vs motivation'):
-    a_name, b_name = _pair(topic)
+    rec = record_of(topic)
+    # the last character named is the one still standing; the first is the one who
+    # stops. That ordering is how the topic library is written, and the twist line
+    # in each record ends with the survivor.
+    a_name = rec['characters'][rec['winner']][0].upper()
+    b_name = rec['characters'][1 - rec['winner']][0].upper()
+    header = rec['title'].upper()
+    counter = rec['counter']
     fig_a = {'id': 'A', 'clip': 'walk', 'speed': 1.0, 'scale': SCALE, 'lw': 8.0,
              'color': '#f4f5f7',
              'keys': [{'t': 0.0, 'x': 300.0}, {'t': DUR, 'x': 352.0}]}
@@ -96,12 +227,10 @@ def build(topic='discipline vs motivation'):
         'lanes': {'A': [20, 545], 'B': [555, 1070]},
         # the live number between them: the one element the format needs that the
         # figures cannot carry themselves
-        'hud': {'x': 540.0, 'y': 547.0, 'size': 50, 'tracking': 6.0, 'unit': 'DAYS',
+        'hud': {'x': 540.0, 'y': 547.0, 'size': 50, 'tracking': 6.0, 'unit': counter['unit'],
                 'format': '%d', 'color': '#f4f5f7', 'stack': True, 'unit_size': 20,
                 'hide': [[ACT_SLAM - 0.1, DUR + 0.3]],
-                'keys': (_tick_keys(0.0, ACT_RUN, 0, 21)
-                         + _tick_keys(ACT_RUN, ACT_STOP, 21, 30)[1:]
-                         + [{'t': DUR, 'v': 30}])},
+                'keys': _counter_keys(counter['to'])},
         'caption': {'text': '', 'size': 40, 'y': 0.5},
         'watermark': {'text': '', 'size': 30, 'y': 0.92},
         'props': [
@@ -109,28 +238,12 @@ def build(topic='discipline vs motivation'):
             {'type': 'road', 'y': GROUND, 'offset': 92, 'color': '#15171e'},
         ],
         'text': {'safe': 'shorts', 'upper_align': 'center', 'statement_y': 442.0,
-                 'header': {'text': '%s VS %s' % (a_name, b_name), 'size': 26, 'tracking': 7},
-                 'items': [
-                     # act one: the run, and what the two of them share
-                     {'role': 'statement', 'size': 36, 't0': 1.4, 't1': 4.2,
-                      'line': 'Both of them start.'},
-                     {'role': 'statement', 'size': 36, 't0': 5.0, 't1': 7.6,
-                      'line': 'Same days. Same pace.'},
-                     {'role': 'statement', 'size': 36, 't0': 8.2, 't1': 10.6,
-                      'line': 'One of them keeps going.'},
-                     # act two: the stop, then the reason it happened
-                     {'role': 'statement', 'size': 36, 't0': ACT_RUN + 2.4,
-                      't1': ACT_RUN + 5.4, 'line': 'One of them stops.'},
-                     {'role': 'statement', 'size': 36, 't0': ACT_RUN + 5.9,
-                      't1': ACT_STOP - 0.2, 'line': '%s is a mood.' % b_name.title()},
-                     # act three: the word, held
-                     {'role': 'slam', 'size': 78, 't0': ACT_SLAM, 't1': DUR + 0.2,
-                      'align': 'left', 'line': '%s.' % a_name},
-                 ]},
+                 'header': {'text': header, 'size': header_size(header), 'tracking': 7},
+                 'items': _story(rec, a_name, b_name)},
         'publish': {
-            'title': '%s vs %s' % (a_name.title(), b_name.title()),
-            'description': ('Two figures, one ground, twenty-four seconds.\n\n'
-                            'Made from one line of text.\n\n{credits}'),
+            'title': rec['title'].title(),
+            'description': ('%s against %s.\n\n%s\n\n{credits}'
+                            % (a_name.title(), b_name.title(), rec['action']['name'].title())),
         },
     }
     return spec

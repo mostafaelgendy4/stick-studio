@@ -41,7 +41,10 @@ def build(prompt):
     What the system picked goes into the scene as `chosen`, so the page can say it
     instead of asking first.
     """
-    spec = vs.build(prompt)
+    # a topic record arrives as JSON from the studio, so the scene is built from the
+    # topic's own names, unit and action; a plain line of text still works
+    record = json.loads(prompt) if prompt.lstrip().startswith('{') else prompt
+    spec = vs.build(record)
     a_name, b_name = spec['text']['header']['text'].split(' VS ')
     spec['publish'] = {
         'title': '%s vs %s' % (a_name.title(), b_name.title()),

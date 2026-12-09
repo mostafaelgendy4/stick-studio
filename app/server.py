@@ -422,7 +422,9 @@ class H(BaseHTTPRequestHandler):
             chosen = {'topic': topic['title'], 'action': action['name'],
                       'arena': topic.get('arena', ''), 'hud': topic.get('hud', '')}
             jid = uuid.uuid4().hex[:12]
-            prompt = '%s. %s' % (topic['title'], action['name'])
+            # the scene is built from the record, not from a line of text: the names,
+            # the unit and the action all come out of it
+            prompt = json.dumps(stage.record_for(topic, action))
             set_state(jid, state='queued', chosen=chosen, prompt=prompt, created=time.time())
             QUEUE.put((jid, prompt, chosen))
             return self._redirect('/job/' + jid)

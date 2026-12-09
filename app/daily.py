@@ -58,13 +58,29 @@ def next_topic(topics, cursor):
     return None
 
 
+def as_record(topic):
+    """the topic queue holds lines of text; a line the library knows becomes a
+    record, so the scene carries its own names and unit. Anything else stays a
+    line, which the planner still accepts."""
+    try:
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        import stage
+        lib = {t['title'].lower(): t for t in stage.library()}
+        hit = lib.get(str(topic).strip().lower())
+        if hit:
+            return json.dumps(stage.record_for(hit))
+    except Exception:                          # noqa: BLE001 - a queue line is enough
+        pass
+    return topic
+
+
 def produce(topic, outdir):
     """one video: plan, sound, render, package. Returns the record or raises."""
     os.makedirs(outdir, exist_ok=True)
     scene = os.path.join(outdir, 'scene.json')
     wav = os.path.join(outdir, 'video.wav')
     mp4 = os.path.join(outdir, 'video.mp4')
-    for cmd in ([sys.executable, os.path.join(ROOT, 'app', 'plan.py'), topic, scene],
+    for cmd in ([sys.executable, os.path.join(ROOT, 'app', 'plan.py'), as_record(topic), scene],
                 [sys.executable, os.path.join(ROOT, 'scene', 'sound.py'), scene, wav]):
         r = subprocess.run(cmd, capture_output=True, text=True)
         if r.returncode != 0:
