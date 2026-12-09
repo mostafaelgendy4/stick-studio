@@ -342,6 +342,56 @@ def test_label_over_bar_is_hard():
     assert [h for h in hard if h.startswith('label-over-bar')], hard
 
 
+def _two_figure_scene(xa=330.0, xb=760.0, lane_a=(40, 540), lane_b=(560, 1040)):
+    """two figures from the real scene, in their own lanes"""
+    spec = json.load(open(os.path.join(HERE, 'fixtures', 'pipeline-test.json')))
+    # a shared keyed x or a shared IK target would put both figures in the same place,
+    # which is a scene-authoring error, not something these tests are about
+    a = {k: v for k, v in spec['figure'].items() if k not in ('keys', 'ik')}
+    spec['figures'] = [dict(a, id='A', x=xa), dict(a, id='B', x=xb)]
+    spec.pop('figure', None)
+    spec['lanes'] = {'A': list(lane_a), 'B': list(lane_b)}
+    # the scene's camera follows one figure; a two-figure test frames the pair
+    spec['camera'] = {'keys': [{'t': 0.0, 'zoom': 1.0, 'cx': 540.0, 'cy': 960.0}]}
+    # these tests are about figure geometry; the text layer's event names are a
+    # separate job and are exercised by the label tests above
+    spec.pop('text', None)
+    return spec
+
+
+def test_two_figures_in_their_lanes_pass():
+    """the engine draws and judges two figures without inventing a failure"""
+    spec = _two_figure_scene()
+    S = render.Scene(spec)
+    for t in (2.0, 9.0, 17.0, 24.0, 31.0):
+        Js = [S.figure_joints(f, t) for f in S.scene_figures()]
+        assert len(Js) == 2
+        hard, _dg = S.validate_scene(t, Js)
+        assert not [h for h in hard if h.startswith(('figure-overlap', 'figure-out-of-lane'))], hard
+
+
+def test_figure_overlap_is_hard():
+    """two bodies may share a light but not a lane: put them on the same spot and the
+    export has to abort"""
+    spec = _two_figure_scene(xa=540.0, xb=560.0, lane_a=(40, 1040), lane_b=(40, 1040))
+    S = render.Scene(spec)
+    t = 9.0
+    Js = [S.figure_joints(f, t) for f in S.scene_figures()]
+    hard, _dg = S.validate_scene(t, Js)
+    assert [h for h in hard if h.startswith('figure-overlap')], hard
+
+
+def test_figure_out_of_lane_is_hard():
+    """a figure that walks out of its declared lane breaks the layout the text and
+    the HUD are placed against"""
+    spec = _two_figure_scene(xa=330.0, xb=760.0, lane_a=(40, 300), lane_b=(560, 1040))
+    S = render.Scene(spec)
+    t = 9.0
+    Js = [S.figure_joints(f, t) for f in S.scene_figures()]
+    hard, _dg = S.validate_scene(t, Js)
+    assert [h for h in hard if h.startswith('figure-out-of-lane')], hard
+
+
 def test_label_too_close_to_figure_is_hard():
     """The frame the owner caught by eye: the label cleared the joint box and still sat
     inside the figure's glow, so the word ran into the leg. The scene is the real one

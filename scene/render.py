@@ -15,6 +15,7 @@ import text as textlayer
 
 SS = 1.5                     # supersample factor
 LABEL_GAP = 14.0             # output px a label keeps from any bar edge
+FIGURE_GAP = 24.0            # output px two figures keep between their bodies
 GLOW_TAIL = 65.0             # output px the figure's glow visibly reaches: the blur
                              # radius is 26, and a Gaussian that wide is still legible
                              # at about two and a half times its radius
@@ -47,6 +48,23 @@ def point_in_poly(pt, poly):
 def n_span(pr):
     """how many bars a set declares, whether or not they have started to grow"""
     return max(1, len(pr.get('heights') or []))
+
+
+def _seg_seg_dist(a0, a1, b0, b1, n=12):
+    """Distance between two segments, sampled on both: 12 steps a side puts the
+    error under a pixel on a bone this short, and it is far cheaper than the exact
+    closed form for the number of pairs a three-figure scene asks for."""
+    best = 1e9
+    for i in range(n + 1):
+        px = a0[0] + (a1[0] - a0[0]) * i / n
+        py = a0[1] + (a1[1] - a0[1]) * i / n
+        for j in range(n + 1):
+            qx = b0[0] + (b1[0] - b0[0]) * j / n
+            qy = b0[1] + (b1[1] - b0[1]) * j / n
+            d = math.hypot(px - qx, py - qy)
+            if d < best:
+                best = d
+    return best
 
 
 def _seg_box_dist(a, b, box, n=24):
@@ -453,11 +471,44 @@ class Scene:
             y1 = max(y1, a[1] + r, b[1] + r)
         return (x0, y0, x1, y1)
 
-    def label_figure_gap(self, box, J, cam):
+    def figure_body_box(self, J, cam):
+        """The figure's body without its glow: strokes plus half their width. Two
+        figures may share a glow; they may not share a body."""
+        x0 = y0 = 1e9
+        x1 = y1 = -1e9
+        for p0, p1, w in self.figure_strokes(J):
+            a, b = cam(p0), cam(p1)
+            r = cam.w(w / 2.0)
+            x0 = min(x0, a[0] - r, b[0] - r)
+            x1 = max(x1, a[0] + r, b[0] + r)
+            y0 = min(y0, a[1] - r, b[1] - r)
+            y1 = max(y1, a[1] + r, b[1] + r)
+        return (x0, y0, x1, y1)
+
+    def figure_body_gap(self, Ja, Jb, cam):
+        """Smallest distance between two figures' painted bodies. The box test runs
+        first because it settles almost every frame; the segment test only runs when
+        the boxes are already close."""
+        A = self.figure_body_box(Ja, cam)
+        B = self.figure_body_box(Jb, cam)
+        box_gap = max(B[0] - A[2], A[0] - B[2], B[1] - A[3], A[1] - B[3])
+        if box_gap > FIGURE_GAP * 3:
+            return box_gap
+        best = 1e9
+        for p0, p1, w0 in self.figure_strokes(Ja):
+            a0, a1 = cam(p0), cam(p1)
+            for q0, q1, w1 in self.figure_strokes(Jb):
+                b0, b1 = cam(q0), cam(q1)
+                d = _seg_seg_dist(a0, a1, b0, b1) - (cam.w(w0) + cam.w(w1)) / 2.0
+                if d < best:
+                    best = d
+        return best
+
+    def label_figure_gap(self, box, J, cam, lw=None):
         """The smallest gap between a text box and the figure as it is drawn: every
         painted segment, its stroke half-width, and the glow that spreads from it."""
         best = None
-        for p0, p1, w in self.figure_strokes(J):
+        for p0, p1, w in self.figure_strokes(J, lw):
             d = _seg_box_dist(cam(p0), cam(p1), box) - cam.w(w / 2.0) - GLOW_TAIL
             best = d if best is None else min(best, d)
         return best if best is not None else 1e9
@@ -950,16 +1001,35 @@ class Scene:
         figs = self.scene_figures()
         if len(Js) == 1:
             return self.validate_frame(t, Js[0])
+        camk = keyed(self.s['camera']['keys'], t, ['zoom', 'cx', 'cy'])
+        cam = Camera(camk['zoom'], camk['cx'], camk['cy'], self.W, self.H)
         hard, diag = [], {}
         for i, J in enumerate(Js):
             tag = str(figs[i].get('id') or i)
-            h, d = self.validate_frame(t, J)
+            h, d = self.validate_frame(t, J, figs[i])
             hard += [tag + '/' + x for x in h]
             for k, v in d.items():
                 diag[tag + ':' + k] = v
+        # two figures may share a light; they may not share a body
+        for i in range(len(Js)):
+            for j in range(i + 1, len(Js)):
+                g = self.figure_body_gap(Js[i], Js[j], cam)
+                if g < FIGURE_GAP:
+                    hard.append('figure-overlap:%s/%s gap %dpx'
+                                % (figs[i].get('id', i), figs[j].get('id', j), round(g)))
+        # a figure keeps its own lane when the scene declares one
+        lanes = self.s.get('lanes') or {}
+        for i, J in enumerate(Js):
+            lane = lanes.get(str(figs[i].get('id') or i))
+            if not lane:
+                continue
+            b = self.figure_body_box(J, cam)
+            if b[0] < lane[0] or b[2] > lane[1]:
+                hard.append('figure-out-of-lane:%s %.0f..%.0f in %s'
+                            % (figs[i].get('id', i), b[0], b[2], lane))
         return hard, diag
 
-    def validate_frame(self, t, J):
+    def validate_frame(self, t, J, fig=None):
         """Two tiers, and only one of them can stop an export.
 
         hard: the figure is mechanically wrong, off the ground, off screen, or
@@ -972,6 +1042,8 @@ class Scene:
         """
         hard = []
         R = rig.RIG
+        if fig is None:
+            fig = (self.scene_figures() or [{}])[0]
         sc = J['scale']
         camk0 = keyed(self.s['camera']['keys'], t, ['zoom', 'cx', 'cy'])
         cam = Camera(camk0['zoom'], camk0['cx'], camk0['cy'], self.W, self.H)
@@ -1028,12 +1100,12 @@ class Scene:
                 hard.append(k + ' out of frame y ' + str(round(y)))
 
         # ---- hard: an IK limb that cannot reach its target is not stretched
-        for ikent in self.s['figure'].get('ik', []):
+        for ikent in fig.get('ik', []):
             if ikent.get('t0', 0) <= t <= ikent.get('t1', 0):
                 limb = ikent.get('limb', 'handN')
                 side = 'N' if limb.endswith('N') else 'F'
                 jp = (J['arm' + side]['hand'] if limb.startswith('hand') else J['leg' + side]['ankle'])
-                tg = self.ik_target(ikent, self.figure_x(self.s['figure'], t))
+                tg = self.ik_target(ikent, self.figure_x(fig, t))
                 d = math.hypot(jp[0] - tg[0], jp[1] - tg[1])
                 if d > 1.5:
                     hard.append('ik-miss ' + str(round(d, 1)) + 'px')
@@ -1081,7 +1153,7 @@ class Scene:
                         hard.append('label-over-figure:' + label)
                     # clearing the box is not clearing the figure: the ink is wider
                     # than the joints and the glow reaches further still
-                    if self.label_figure_gap(tb, J, cam) < LABEL_GAP:
+                    if self.label_figure_gap(tb, J, cam, fig.get('lw', 8.0)) < LABEL_GAP:
                         hard.append('label-too-close-to-figure:' + label)
                     gy = (self.ground - cy2) * z2 + self.H / 2
                     if tb[3] > gy:
