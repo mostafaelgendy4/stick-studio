@@ -45,7 +45,12 @@ def build(prompt):
     # topic's own names, unit and action; a plain line of text still works
     record = json.loads(prompt) if prompt.lstrip().startswith('{') else prompt
     spec = vs.build(record)
-    a_name, b_name = spec['text']['header']['text'].split(' VS ')
+    # the header is the topic's own title now, so the two names come from the record
+    # rather than from a header that no longer carries them
+    if isinstance(record, dict):
+        a_name, b_name = record['characters'][0][0], record['characters'][1][0]
+    else:
+        a_name, b_name = spec['text']['header']['text'].split(' VS ')
     spec['publish'] = {
         'title': '%s vs %s' % (a_name.title(), b_name.title()),
         # the duration comes from the scene, never from a number typed here: this
@@ -63,7 +68,6 @@ def build(prompt):
                     {'id': 'B', 'side': b_name, 'clip': 'cmu 16_35 run',
                      'does': 'runs, then stops'}],
         'missing': ['an arena that is not one shared road',
-                    'the topic\'s own names on screen',
                     'a twist that turns, not just stops'],
         'length_s': spec['duration'],
     }
