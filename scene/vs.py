@@ -57,6 +57,7 @@ COUNTERS = [
     (('coin',), 'COINS', 30),
     (('repetition',), 'REPS', 30),
     (('kilogram',), 'KG', 200),
+    (('obstacle',), 'OBSTACLES', 3),
     (('platform',), 'PLATFORMS', 30),
     (('plank',), 'PLANKS', 12),
     (('attempt',), 'TRIES', 87),
@@ -77,12 +78,23 @@ COUNTERS = [
 ]
 
 
+# what a unit is called when the count is one. A counter climbing from zero passes
+# through one on every topic, so the singular is not a nicety.
+ONE = {'DAYS': 'DAY', 'LITRES': 'LITRE', 'COINS': 'COIN', 'REPS': 'REP',
+       'PLATFORMS': 'PLATFORM', 'PLANKS': 'PLANK', 'TRIES': 'TRY',
+       'STEPS': 'STEP', 'YEARS': 'YEAR', 'FOLLOWERS': 'FOLLOWER',
+       'OBSTACLES': 'OBSTACLE'}
+
+
 def counter_of(hud):
     """the unit and the target the counter counts, from the topic's own HUD line"""
     low = (hud or '').lower()
     for keys, unit, to in COUNTERS:
         if any(k in low for k in keys):
-            return {'unit': unit, 'to': to}
+            out = {'unit': unit, 'to': to}
+            if unit in ONE:
+                out['unit_one'] = ONE[unit]
+            return out
     raise ValueError('the HUD line names no countable progress: %r' % (hud,))
 
 
@@ -321,6 +333,7 @@ def build(topic='discipline vs motivation'):
         'figures': figs,
         'lanes': {chr(65 + i): list(box) for i, box in enumerate(layout['boxes'])},
         'hud': {'x': 540.0, 'y': 547.0, 'size': 50, 'tracking': 6.0, 'unit': counter['unit'],
+                'unit_one': counter.get('unit_one', ''),
                 'format': '%d', 'color': '#f4f5f7', 'stack': True, 'unit_size': 20,
                 'hide': [[ACT_SLAM - 0.1, DUR + 0.3]],
                 'keys': _counter_keys(counter['to'])},

@@ -243,6 +243,38 @@ def test_the_arena_leads_the_film_and_fits_its_budget():
         assert first['t0'] <= 1.3, title
 
 
+def test_every_topic_names_a_unit_the_counter_can_show():
+    """a topic that refuses over its own unit is a topic we broke ourselves: the HUD
+    line has to name something the counter can count, in every topic in the library"""
+    bad = []
+    for t in stage.library():
+        try:
+            vs.counter_of(t.get('hud', ''))
+        except ValueError:
+            bad.append((t['title'], t.get('hud')))
+    assert not bad, bad
+
+
+def test_a_count_of_one_is_written_in_the_singular():
+    """the counter climbs from zero, so every topic passes through one: "1 OBSTACLES"
+    on a published frame reads as a mistake. The drawn label, not the raw value, is
+    what the singular follows"""
+    import render as _render
+    for title in ('WHO ESCAPES THE COURSE?', 'WHO SURVIVES 100 DAYS?'):
+        t = {x['title']: x for x in stage.library()}[title]
+        spec = vs.build(stage.record_for(t))
+        unit = spec['hud']['unit']
+        assert spec['hud']['unit_one'] == vs.ONE[unit], (title, spec['hud'])
+        scene = _render.Scene(spec)
+        seen = None
+        for i in range(0, 240):
+            lines, _box = scene.hud_box(i * 0.1)
+            if lines[0] == '1':
+                seen = lines[1]
+                break
+        assert seen == vs.ONE[unit], (title, seen)
+
+
 def test_the_survivor_lane_is_the_pacing_clip_in_every_topic():
     """the film argues that a pace outlasts a sprint, so the survivor is the figure
     on the pacing clip in every topic; a sprinter in the survivor lane would tell

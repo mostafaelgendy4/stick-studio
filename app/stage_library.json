@@ -592,7 +592,7 @@
     ]
    ],
    "arena": "three obstacles: a boulder wall, a gap, a locked door",
-   "hud": "STR, SPD and IQ",
+   "hud": "obstacles cleared, 0 to 3",
    "twist": "each specialist dies at the next obstacle, the generalist finishes",
    "hook": "the course was built for the one who adapts",
    "visual": "three obstacles in a row, three stat bars, one figure at the door",

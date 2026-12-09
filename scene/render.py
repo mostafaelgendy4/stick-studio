@@ -419,6 +419,10 @@ class Scene:
         v = keyed(h.get('keys', []), t, ['v']).get('v', 0.0)
         num = (h.get('format', '%d') % v).strip()
         unit = h.get('unit', '')
+        # a count of one takes the singular: "1 OBSTACLES" on a published frame reads
+        # as a mistake, and the counter passes through one on its way up
+        if h.get('unit_one') and num == '1':
+            unit = h['unit_one']
         size = h.get('size', 64)
         cx, cy = h.get('x', 540.0), h.get('y', 380.0)
         if h.get('stack') and unit:
