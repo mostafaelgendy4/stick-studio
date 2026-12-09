@@ -14,6 +14,7 @@ import ik
 import text as textlayer
 
 SS = 1.5                     # supersample factor
+LABEL_GAP = 14.0             # output px a label keeps from any bar edge
 FONT_DIR = "/usr/share/fonts/truetype/dejavu/"
 
 
@@ -258,10 +259,68 @@ class Scene:
         _, hip_y = cam(J['hip'])
         rise = it.get('rise', 0.0)
         y = hip_y - it['size'] * 0.80 + rise
+        x = self._clear_of_bars(cam, x, y - rise, w, it['size'] * 1.35, safe,
+                                self.figure_box_screen(J, cam))
         top = self._bar_top_frame(cam, x, x + w, getattr(self, '_t', 0.0))
-        if top is not None and top < y - rise + it['size'] * 1.35 + 12.0:
-            y = top - 12.0 - it['size'] * 1.35 + rise
+        if top is not None and top < y - rise + it['size'] * 1.35 + LABEL_GAP:
+            y = top - LABEL_GAP - it['size'] * 1.35 + rise
+        # no room to shift clear of a bar edge: lift over it instead. The column is
+        # widened by the same gap, so a bar that is merely near still lifts the label
+        g = self._bar_gap(cam, x, y - rise, w, it['size'] * 1.35)
+        if g is not None and g < LABEL_GAP:
+            top = self._bar_top_near(cam, x, w, getattr(self, '_t', 0.0))
+            if top is not None:
+                y = top - LABEL_GAP - it['size'] * 1.35 + rise
         return x, y
+
+    def _bar_top_near(self, cam, x, w, t=None, pad=None):
+        """the highest bar top in the label's column widened by the gap"""
+        pad = LABEL_GAP if pad is None else pad
+        t = getattr(self, '_t', 0.0) if t is None else t
+        best = None
+        for b in self.bar_rects(t):
+            bx0, by0, bx1, by1 = b['box']
+            sx0, sy0 = cam((bx0, by0))
+            sx1, _ = cam((bx1, by1))
+            if sx1 < x - pad or sx0 > x + w + pad:
+                continue
+            best = sy0 if best is None else min(best, sy0)
+        return best
+
+    def _bar_gap(self, cam, x, top, w, h, t=None):
+        """The smallest separation between a label box and any bar, measured the same
+        way the validator measures it: the largest of the two axis gaps, so a corner
+        two pixels away reads as two pixels away and not as a comfortable miss."""
+        t = getattr(self, '_t', 0.0) if t is None else t
+        best = None
+        for b in self.bar_rects(t):
+            bx0, by0, bx1, by1 = b['box']
+            sx0, sy0 = cam((bx0, by0))
+            sx1, sy1 = cam((bx1, by1))
+            if not (x + w < sx0 or x > sx1 or top + h < sy0 or top > sy1):
+                return 0.0            # they intersect; the overlap rule owns that
+            sep = max(sx0 - (x + w), x - sx1, sy0 - (top + h), top - sy1)
+            best = sep if best is None else min(best, sep)
+        return best
+
+    def _clear_of_bars(self, cam, x, top, w, h, safe, figbox=None):
+        """Keep the label LABEL_GAP clear of a bar edge by shifting it, and only
+        when there is no room to shift, let the caller lift it over the bar."""
+        g = self._bar_gap(cam, x, top, w, h)
+        if g is None or g >= LABEL_GAP:
+            return x
+        need = LABEL_GAP - g
+        for mult in (1.0, 2.0, 3.0, 5.0):
+            for xx in (x + need * mult, x - need * mult):
+                if xx < safe[0] + 4 or xx + w > safe[2] - 4:
+                    continue
+                if figbox is not None and not (xx + w < figbox[0] or xx > figbox[2]
+                                               or top + h < figbox[1] or top > figbox[3]):
+                    continue          # that shift would put the label on the figure
+                g2 = self._bar_gap(cam, xx, top, w, h)
+                if g2 is None or g2 >= LABEL_GAP:
+                    return xx
+        return x
 
     def _bar_top_frame(self, cam, fx0, fx1, t):
         """the highest bar top, in frame pixels, over a frame-pixel column"""
@@ -284,6 +343,15 @@ class Scene:
             if it.get('x') is None:
                 x, y = self.label_pos(it, J, cam)
                 it = dict(it, x=x, y=y)
+            elif it.get('role') == 'label':
+                # an authored position keeps the same gap as a computed one: the rule
+                # is about what the viewer sees, not about who placed the label
+                x = self._clear_of_bars(cam, it['x'], it['y'] - it.get('rise', 0.0),
+                                        it['w'], it['size'] * 1.35,
+                                        self.text_geo.get('safe'),
+                                        self.figure_box_screen(J, cam))
+                if x != it['x']:
+                    it = dict(it, x=x)
             h = it['size'] * 1.35
             out.append((it['text'], (it['x'], it['y'] - it['rise'], it['x'] + it['w'],
                                      it['y'] - it['rise'] + h), it))
@@ -323,6 +391,37 @@ class Scene:
         return sum(fnt.getlength(c) + tracking for c in text) - tracking
 
     # ---------- the figure ----------
+    def figure_box_screen(self, J, cam):
+        """The figure's silhouette as a box in output pixels. One geometry, read by
+        the text validator and by the label placement, so the space the label avoids
+        is the space the figure is actually drawn in."""
+        sc = J['scale']
+        corners = []
+        for k in ('head', 'hip', 'shC'):
+            for dx in (-1, 1):
+                for dy in (-1, 1):
+                    p = (J[k][0] + dx * rig.RIG['head_r'] * sc,
+                         J[k][1] + dy * rig.RIG['head_r'] * sc)
+                    corners.append(cam(p))
+        for k in ('armN', 'armF'):
+            for part in ('hand', 'wrist'):
+                corners.append(cam(J[k][part]))
+        for L in ('legN', 'legF'):
+            for part in ('toe', 'knee'):
+                corners.append(cam(J[L][part]))
+        return (min(c[0] for c in corners), min(c[1] for c in corners),
+                max(c[0] for c in corners), max(c[1] for c in corners))
+
+    def scene_figures(self):
+        """every figure in the scene, in draw order. The single-figure form
+        (`figure`) is a list of one, so a scene with two figures goes through the
+        same code as a scene with one."""
+        figs = self.s.get('figures')
+        if figs:
+            return list(figs)
+        f = self.s.get('figure')
+        return [f] if f else []
+
     def figure_x(self, spec, t):
         return keyed(spec.get('keys', []), t, ['x']).get('x', spec.get('x', 540))
 
@@ -641,18 +740,27 @@ class Scene:
             tint = Image.new('RGB', (r, r), hexc(lt['color']))
             glow.paste(tint, (int(cxy[0] - r / 2), int(cxy[1] - r / 2)),
                        spr.point(lambda v: int(v * clamp(li, 0, 1))))
-        J = self.figure_joints(self.s['figure'], t)
-        self.draw_props(base, cam, t, glow, J)
+        figs = self.scene_figures()
+        Js = [self.figure_joints(f, t) for f in figs]
+        # props belong to the scene, and today they are placed against the first
+        # figure's hands; a prop that names its own figure is step two
+        self.draw_props(base, cam, t, glow, Js[0])
         fg = Image.new('RGB', (self.CW, self.CH), (0, 0, 0))
         fd = ImageDraw.Draw(fg)
-        col = hexc(self.s['figure'].get('color', '#f8f8f8'))
-        self.draw_figure(fd, cam, J, col, lw=self.s['figure'].get('lw',8.0), sc=J['scale'])
+        # the glow layer takes every figure before it is blurred once, so two figures
+        # light the same way one does
+        for f, J in zip(figs, Js):
+            self.draw_figure(fd, cam, J, hexc(f.get('color', '#f8f8f8')),
+                             lw=f.get('lw', 8.0), sc=J['scale'])
         glow = ImageChops.screen(glow, fg.filter(ImageFilter.GaussianBlur(int(cam.w(26)))))
         base = ImageChops.screen(base, glow)
-        self.draw_figure(ImageDraw.Draw(base), cam, J, col, lw=self.s['figure'].get('lw',8.0), sc=J['scale'])
+        dbase = ImageDraw.Draw(base)
+        for f, J in zip(figs, Js):
+            self.draw_figure(dbase, cam, J, hexc(f.get('color', '#f8f8f8')),
+                             lw=f.get('lw', 8.0), sc=J['scale'])
         base = ImageChops.multiply(base, self.vig)
         d = ImageDraw.Draw(base)
-        self.draw_text(d, t, J=J, cam=Camera(camk['zoom'], camk['cx'], camk['cy'],
+        self.draw_text(d, t, J=Js[0], cam=Camera(camk['zoom'], camk['cx'], camk['cy'],
                                              self.W, self.H))
         cap = self.s['caption']
         op = keyed(cap.get('keys', []), t, ['opacity']).get('opacity', 1.0)
@@ -663,7 +771,7 @@ class Scene:
         mw = self.tracked_w(mk['text'], self.f_mark, mk.get('tracking', 5) * SS)
         self.tracked(d, ((self.CW - mw) / 2, mk['y'] * SS), mk['text'], self.f_mark,
                      hexc(mk.get('color', '#66666e'), int(255 * mk.get('opacity', .8))), mk.get('tracking', 5) * SS)
-        return base.resize((self.W, self.H), Image.LANCZOS), J
+        return base.resize((self.W, self.H), Image.LANCZOS), Js
 
     # ---------- collision lanes ----------
     OBJECT_PROPS = ('scale', 'blocks', 'flag', 'stairs', 'chart', 'box', 'bars')
@@ -764,6 +872,22 @@ class Scene:
         return (min(xs) - r, min(ys) - r, max(xs) + r, max(ys) + 6)
 
     # ---------- validation ----------
+    def validate_scene(self, t, Js):
+        """Every figure judged by the rules that already existed, then tagged with
+        the figure it belongs to. A single-figure scene returns exactly what
+        validate_frame returns, so nothing downstream changes."""
+        figs = self.scene_figures()
+        if len(Js) == 1:
+            return self.validate_frame(t, Js[0])
+        hard, diag = [], {}
+        for i, J in enumerate(Js):
+            tag = str(figs[i].get('id') or i)
+            h, d = self.validate_frame(t, J)
+            hard += [tag + '/' + x for x in h]
+            for k, v in d.items():
+                diag[tag + ':' + k] = v
+        return hard, diag
+
     def validate_frame(self, t, J):
         """Two tiers, and only one of them can stop an export.
 
@@ -874,28 +998,7 @@ class Scene:
         # ---- hard: on-screen text may never cross the figure
         if self.text_placed:
             z2, cx2, cy2 = z, cx, cy
-            fx = self.figure_x(self.s['figure'], t)
-            sc2 = J['scale']
-            corners = []
-            for k in ('head', 'hip', 'shC'):
-                for dx in (-1, 1):
-                    for dy in (-1, 1):
-                        wx = J[k][0] + dx * rig.RIG['head_r'] * sc2
-                        wy = J[k][1] + dy * rig.RIG['head_r'] * sc2
-                        corners.append(((wx - cx2) * z2 + self.W / 2,
-                                        (wy - cy2) * z2 + self.H / 2))
-            for k in ('armN', 'armF'):
-                for part in ('hand', 'wrist'):
-                    p = J[k][part]
-                    corners.append(((p[0] - cx2) * z2 + self.W / 2,
-                                    (p[1] - cy2) * z2 + self.H / 2))
-            for L in ('legN', 'legF'):
-                for part in ('toe', 'knee'):
-                    p = J[L][part]
-                    corners.append(((p[0] - cx2) * z2 + self.W / 2,
-                                    (p[1] - cy2) * z2 + self.H / 2))
-            fb2 = (min(c[0] for c in corners), min(c[1] for c in corners),
-                   max(c[0] for c in corners), max(c[1] for c in corners))
+            fb2 = self.figure_box_screen(J, cam)
             for label, tb, it in self.text_boxes_at(t, J, cam):
                 overlap = not (tb[2] < fb2[0] or tb[0] > fb2[2]
                                or tb[3] < fb2[1] or tb[1] > fb2[3])
@@ -915,6 +1018,13 @@ class Scene:
                         if not (tb[2] < sx0 or tb[0] > sx1
                                 or tb[3] < sy0 or tb[1] > sy1):
                             hard.append('label-over-bar:' + label)
+                            break
+                        # clearing a bar by a hair is not clearing it: at a glance the
+                        # label reads as part of the bar. The gap is measured on the
+                        # axis the two boxes are actually apart on.
+                        sep = max(sx0 - tb[2], tb[0] - sx1, sy0 - tb[3], tb[1] - sy1)
+                        if sep < LABEL_GAP:
+                            hard.append('label-too-close-to-bar:' + label)
                             break
                     continue
                 if overlap:
@@ -1066,7 +1176,7 @@ def main():
     if a.out is None and not a.check:
         ap.error('--out is required unless --check is given')
     if a.still is not None:
-        img, J = S.frame(a.still)
+        img, Js = S.frame(a.still)
         p = a.out if a.out.endswith('.png') else a.out + '.png'
         img.save(p)
         print('still', p)
@@ -1076,8 +1186,8 @@ def main():
     dg = {}
     for f in range(N):
         t = f / fps
-        J = S.figure_joints(spec['figure'], t)
-        hard, diag = S.validate_frame(t, J)
+        Js = [S.figure_joints(f, t) for f in S.scene_figures()]
+        hard, diag = S.validate_scene(t, Js)
         total += 1
         for k, v in diag.items():
             c = dg.setdefault(k, {'min': v, 'fmin': f, 'max': v, 'fmax': f, 'out': 0})
@@ -1149,7 +1259,7 @@ def main():
     if a.range:
         lo, hi = [int(v) for v in a.range.split(':')]
     for f in range(lo, hi):
-        img, J = S.frame(f / fps)
+        img, Js = S.frame(f / fps)
         if a.frames_dir and f % 30 == 0:
             img.save(os.path.join(a.frames_dir, 'f%03d.png' % f))
         pr.stdin.write(img.tobytes())

@@ -342,6 +342,31 @@ def test_label_over_bar_is_hard():
     assert [h for h in hard if h.startswith('label-over-bar')], hard
 
 
+def test_label_too_close_to_bar_is_hard():
+    """a label that clears a bar by two pixels is not clear: the eye reads it as
+    part of the bar. The fixture is the case that used to pass by a hair - the
+    label beside a bar, not on it - and the export has to abort."""
+    spec = _label_scene()
+    camk = render.keyed(spec['camera']['keys'], T, ['zoom', 'cx', 'cy'])
+    wx = lambda sx: camk['cx'] + (sx - 540) / camk['zoom']
+    spec['props'].append({'type': 'bars', 'id': 'chart', 'x': wx(200), 'y': render.Scene(spec).ground,
+                          'w': 190, 'gap': 100, 'max_h': 500, 'heights': [1.0, 1.0],
+                          'color': '#3a4152', 'top': '#5f6a80',
+                          'keys': [{'t': 0.0, 'reveal': 1.0}]})
+    S = render.Scene(spec)
+    J = S.figure_joints(spec['figure'], T)
+    hard, _dg = S.validate_frame(T, J)
+    assert not [h for h in hard if h.startswith('label-')], hard
+    b = S.bar_rects(T)[0]['box']
+    cam = render.Camera(camk['zoom'], camk['cx'], camk['cy'], S.W, S.H)
+    _bx0, by0 = cam((b[0], b[1]))
+    bx1, _by1 = cam((b[2], b[3]))
+    # two pixels clear of the right edge, in the middle of the bar's band
+    S.label_pos = lambda it, JJ, cc: (bx1 + 2.0, by0 + 80.0 + it.get('rise', 0.0))
+    hard, _dg = S.validate_frame(T, J)
+    assert [h for h in hard if h.startswith('label-too-close-to-bar')], hard
+
+
 def test_label_below_ground_is_hard():
     """a label in the floor reads as a caption in the ground; it may never fall
     below the ground line"""
