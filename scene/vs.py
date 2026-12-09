@@ -20,6 +20,7 @@ import json, os, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import _video1                                  # palette, scale, ground, accent
+import obstacles                                # the arena, drawn
 
 FPS = 60
 DUR = 24.0
@@ -31,6 +32,12 @@ SCALE = _video1.SCALE
 # is keyed off these three times so the picture, the counter and the sound cannot
 # drift apart.
 ACT_RUN, ACT_STOP, ACT_SLAM = 11.0, 19.0, 20.6
+
+# The lowest pixel any line of text reaches, and the air an arena keeps under it.
+# Statements are set at 442 and the slam at 78 px under the header block; the tests
+# measure both from the text layer rather than trusting this pair, and refuse an
+# arena that comes closer than the margin.
+TEXT_FLOOR, TEXT_MARGIN = 650.0, 40.0
 
 
 def _tick_keys(t0, t1, v0, v1):
@@ -385,6 +392,20 @@ def build(topic='discipline vs motivation'):
         event = STUMBLE_EVENT if (len(clips) == 3 and i == 1) else None
         figs.append(_figure(chr(65 + i), clip, lane, stop, layout['scale'],
                             layout['lw'], layout['drift'], event))
+    # the arena the topic names, drawn behind the figures: an obstacle stands on the
+    # same ground they do, in the same stroke, one value below the body
+    arena = obstacles.for_record(rec)
+    cam_keys = [{'t': 0.0, 'zoom': 1.0, 'cx': 540.0, 'cy': 1500.0},
+                {'t': ACT_RUN, 'zoom': 1.02, 'cx': 545.0, 'cy': 1500.0},
+                {'t': ACT_STOP, 'zoom': 1.04, 'cx': 558.0, 'cy': 1496.0},
+                {'t': DUR, 'zoom': 1.07, 'cx': 576.0, 'cy': 1492.0}]
+    props = [
+        {'type': 'ground', 'y': GROUND, 'color': '#08080c', 'line': '#22242c'},
+        {'type': 'road', 'y': GROUND, 'offset': 92, 'color': '#15171e'},
+    ] + obstacles.props_for(arena, layout['boxes'], GROUND,
+                            obstacles.figure_height(layout['scale']), layout['lw'],
+                            obstacles.view_of(cam_keys),
+                            GROUND - obstacles.ceiling(cam_keys, TEXT_FLOOR + TEXT_MARGIN))
     spec = {
         'size': [1080, 1920],
         'fps': FPS,
@@ -396,10 +417,7 @@ def build(topic='discipline vs motivation'):
                   'keys': [{'t': 0.0, 'intensity': 0.48},
                            {'t': ACT_STOP, 'intensity': 0.66},
                            {'t': DUR, 'intensity': 0.8}]},
-        'camera': {'keys': [{'t': 0.0, 'zoom': 1.0, 'cx': 540.0, 'cy': 1500.0},
-                            {'t': ACT_RUN, 'zoom': 1.02, 'cx': 545.0, 'cy': 1500.0},
-                            {'t': ACT_STOP, 'zoom': 1.04, 'cx': 558.0, 'cy': 1496.0},
-                            {'t': DUR, 'zoom': 1.07, 'cx': 576.0, 'cy': 1492.0}]},
+        'camera': {'keys': cam_keys},
         'figures': figs,
         'lanes': {chr(65 + i): list(box) for i, box in enumerate(layout['boxes'])},
         'hud': {'x': 540.0, 'y': 547.0, 'size': 50, 'tracking': 6.0, 'unit': counter['unit'],
@@ -409,10 +427,10 @@ def build(topic='discipline vs motivation'):
                 'keys': _counter_keys(counter['to'])},
         'caption': {'text': '', 'size': 40, 'y': 0.5},
         'watermark': {'text': '', 'size': 30, 'y': 0.92},
-        'props': [
-            {'type': 'ground', 'y': GROUND, 'color': '#08080c', 'line': '#22242c'},
-            {'type': 'road', 'y': GROUND, 'offset': 92, 'color': '#15171e'},
-        ],
+        'props': props,
+        # what the arena drew, so the studio can say it and a test can refuse a
+        # topic whose archetype is not built yet
+        'arena': obstacles.report(arena),
         'text': {'safe': 'shorts', 'upper_align': 'center', 'statement_y': 442.0,
                  'header': {'text': header, 'size': header_size(header), 'tracking': 7},
                  'items': _story(rec, names)},

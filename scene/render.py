@@ -894,6 +894,80 @@ class Scene:
                 for i in range(-2, 9):
                     dx = (i * 220 - dash * 220) % 2200 - 400
                     self.rect(d, cam, dx, y + pr.get('offset', 96), 120, 10, col)
+            elif k == 'arena_wall':
+                # a wall the field is facing: one level per lane, the top edge
+                # stepping up, drawn in strokes at the figure's own weight and in one
+                # value below the body. It is scenery, so it carries no fill and no
+                # second colour, and the courses are what make it read as masonry
+                # rather than as a rectangle standing in the dark.
+                y = pr.get('y', self.ground)
+                col = hexc(pr.get('color', '#3d4350'))
+                w3 = max(1, int(cam.w(pr.get('lw', 6.0))))
+                w2 = max(1, int(cam.w(pr.get('lw', 6.0)) * .55))
+                course = pr.get('course', 60.0)
+                joint = pr.get('joint', 120.0)
+                fill = hexc(pr.get('fill', '#0c0f16'))
+                joint_col = hexc(pr.get('joint_color', '#252a34'))
+                cap = hexc(pr.get('cap', '#5a6270'))
+                for st in pr['steps']:
+                    x0, x1, h = st['x0'], st['x1'], float(st['h'])
+                    top = y - h
+                    self.rect(d, cam, (x0 + x1) / 2.0, y, x1 - x0, h, fill)
+                    d.line([cam((x0, y)), cam((x0, top))], fill=col, width=w3)
+                    d.line([cam((x1, y)), cam((x1, top))], fill=col, width=w3)
+                    # the top edge is the line the eye reads the height from, so it is
+                    # the brightest thing on the wall and still well below the body's
+                    # own value: the figure stays the brightest thing in the picture
+                    d.line([cam((x0, top)), cam((x1, top))], fill=cap, width=w3)
+                    n = int(h // course)
+                    for i in range(1, n):
+                        yy = y - i * course
+                        d.line([cam((x0, yy)), cam((x1, yy))], fill=joint_col, width=w2)
+                    for i in range(n):
+                        yy = y - i * course
+                        xx = x0 + (joint * (.5 if i % 2 else 1.0))
+                        while xx < x1 - course * .35:
+                            d.line([cam((xx, yy)), cam((xx, yy - course * .62))],
+                                   fill=joint_col, width=w2)
+                            xx += joint
+            elif k == 'chasm':
+                # the floor breaks: a void darker than the floor it was cut from,
+                # two lips where the ground line ends, and strata on the cliff faces
+                # so the drop has depth instead of reading as a black band
+                y = pr.get('y', self.ground)
+                x0, x1 = float(pr['x0']), float(pr['x1'])
+                col = hexc(pr.get('color', '#3d4350'))
+                void = hexc(pr.get('void', '#010104'))
+                deep = hexc(pr.get('deep', '#2b303c'))
+                w3 = max(1, int(cam.w(pr.get('lw', 6.0))))
+                w2 = max(1, int(cam.w(pr.get('lw', 6.0)) * .5))
+                bottom = y + float(pr.get('bottom', 800.0))
+                d.polygon([cam((x0, y)), cam((x1, y)), cam((x1, bottom)), cam((x0, bottom))],
+                          fill=void)
+                lip = float(pr.get('lip', 40.0))
+                drop = float(pr.get('drop', 300.0))
+                # the near face and the far face, straight down and off the bottom of
+                # the frame: a chasm with a visible floor is a hole you can stand in
+                face = [col, hexc(pr.get('deep', '#2b303c')),
+                        hexc(pr.get('fade', '#181c24'))]
+                for xx, sgn in ((x0, -1.0), (x1, 1.0)):
+                    cuts = [y, y + drop, y + drop * 2.4, bottom]
+                    for i in range(3):
+                        d.line([cam((xx, cuts[i])), cam((xx, cuts[i + 1]))],
+                               fill=face[i], width=w3 if i == 0 else w2)
+                    # the lip: the floor visibly ends here rather than fading out
+                    d.line([cam((xx, y)), cam((xx + sgn * lip, y))], fill=col, width=w3)
+                    # strata on the face, shorter with depth, so the drop has a wall
+                    for f in (0.22, 0.46, 0.72):
+                        yy = y + drop * f
+                        d.line([cam((xx - sgn * lip * .25, yy)),
+                                cam((xx - sgn * lip * (1.1 - f), yy))],
+                               fill=deep, width=w2)
+                    # broken ground at the lip: two chips off the edge
+                    for dx, dy in ((0.10, 0.22), (0.34, 0.13)):
+                        cx = xx + sgn * lip * (1.1 + dx)
+                        d.line([cam((cx, y)), cam((cx + sgn * lip * .16, y + drop * dy))],
+                               fill=deep, width=w2)
             elif k == 'bars':
                 # a bar chart that grows as the figure passes it: one accent colour on
                 # the bar that is growing right now. The rectangles come from
@@ -993,7 +1067,8 @@ class Scene:
         return Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8)), Js
 
     # ---------- collision lanes ----------
-    OBJECT_PROPS = ('scale', 'blocks', 'flag', 'stairs', 'chart', 'box', 'bars')
+    OBJECT_PROPS = ('scale', 'blocks', 'flag', 'stairs', 'chart', 'box', 'bars',
+                    'arena_wall', 'chasm')
 
     def _prop(self, name):
         for pr in self.s['props']:
@@ -1071,6 +1146,15 @@ class Scene:
                 cs = box_corners(x, y, w, h, pr.get('rot', 0.0))
                 box = (min(c[0] for c in cs), min(c[1] for c in cs),
                        max(c[0] for c in cs), max(c[1] for c in cs))
+            elif k == 'arena_wall':
+                y = pr.get('y', self.ground)
+                box = (min(st['x0'] for st in pr['steps']),
+                       y - max(float(st['h']) for st in pr['steps']),
+                       max(st['x1'] for st in pr['steps']), y)
+            elif k == 'chasm':
+                y = pr.get('y', self.ground)
+                box = (float(pr['x0']), y, float(pr['x1']),
+                       y + float(pr.get('bottom', 800.0)))
             elif k == 'stairs':
                 x, y, n = pr['x'], pr.get('y', self.ground), pr.get('n', 6)
                 sw, sh = pr.get('sw', 96), pr.get('sh', 62)

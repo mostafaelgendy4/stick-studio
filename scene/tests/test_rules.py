@@ -707,6 +707,197 @@ def test_the_vignette_has_no_edge():
     assert np.abs(np.diff(m, axis=1)).mean() > 0.0008
 
 
+# ---------------- the arena, drawn ----------------
+# The scenery rules are measured on the built spec, not on the obstacle module's own
+# numbers: a wall is judged by where its pixels land in the picture.
+
+import vs, obstacles                                              # noqa: E402
+
+WALL_REC = {'title': 'WHO CLIMBS THE WALL?', 'hud': 'height',
+            'arena_line': 'Every level of the wall is taller.', 'winner': 2,
+            'characters': [['EXCUSES', 'says NOT TODAY'],
+                           ['RESPONSIBILITY', 'says MY FAULT'],
+                           ['DETERMINATION', 'keeps climbing']],
+            'action': {'name': 'wall climb', 'climax': 'a hand slips, re-grips, climbs again',
+                       'why': 'a recovered fall reads as effort'}}
+GAP_REC = {'title': 'WHO CROSSES THE GAP?', 'hud': 'platforms crossed',
+           'arena_line': 'Platforms break under you. The gap stays.', 'winner': 2,
+           'characters': [['OVERTHINKING', 'draws plans'], ['ACTION', 'falls once'],
+                          ['FEARLESS', 'makes the jump']],
+           'action': {'name': 'platform gap', 'climax': 'the last platform is too far for one',
+                      'why': 'a gap is a decision you can see'}}
+SLOPE_REC = dict(WALL_REC, title='WHO FINISHES THE RUN?', arena_line='42 km. 4 AM. Freezing.',
+                 hud='kilometres, 0 to 42')
+TWO_LANE_WALL = {'title': 'WHO BREAKS THE WALL?', 'hud': 'crack percentage',
+                 'arena_line': 'A stone wall that will not move.', 'winner': 1,
+                 'characters': [['PATIENCE', 'waits'], ['FORCE', 'hits harder']],
+                 'action': {'name': 'wall break', 'climax': 'the crack runs the height',
+                            'why': 'a crack makes progress visible'}}
+
+
+def _arena(rec):
+    return vs.build(rec)
+
+
+def _scenery(spec):
+    return [p for p in spec['props'] if p['type'] in ('arena_wall', 'chasm')]
+
+
+def _cam(S, t):
+    """the camera the renderer actually draws through.
+
+    The scene camera works in the renderer's supersampled pixels and the frame is
+    downscaled after, so the world-to-picture scale is zoom/1.5. A measurement made
+    with the zoom alone is 1.5x off, which is exactly the kind of check that passes
+    while the picture is wrong.
+    """
+    k = render.keyed(S.s['camera']['keys'], t, ['zoom', 'cx', 'cy'])
+    return render.Camera(k['zoom'] / 1.5, k['cx'], k['cy'], S.W, S.H)
+
+
+def _lum(h):
+    def ch(v):
+        v = v / 255.0
+        return v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4
+    c = render.hexc(h)
+    return 0.2126 * ch(c[0]) + 0.7152 * ch(c[1]) + 0.0722 * ch(c[2])
+
+
+def test_the_arena_is_drawn_behind_the_figures():
+    """scenery a body crosses, never scenery drawn over a body"""
+    for rec in (WALL_REC, GAP_REC):
+        spec = _arena(rec)
+        props = _scenery(spec)
+        assert props, 'the arena drew nothing for %r' % rec['title']
+        assert len(props) == 1, 'one metaphor per clip: %r' % [p['type'] for p in props]
+        for p in props:
+            assert p.get('behind') is True, p['type']
+            assert p['type'] in render.Scene.OBJECT_PROPS, p['type']
+
+
+def test_the_arena_stays_out_of_the_words():
+    """measured on every frame through the camera: the lowest text line is the slam,
+    and no scenery reaches into it"""
+    for rec in (WALL_REC, GAP_REC):
+        spec = _arena(rec)
+        S = render.Scene(spec)
+        floor = max(it.get('y', 0) + it.get('size', 0) for it in
+                    [dict(y=S.text_geo['statement_y'], size=36),
+                     dict(y=S.text_geo['slam_y'], size=78)])
+        for i in range(0, int(spec['duration'] * spec['fps']), 12):
+            t = i / spec['fps']
+            cam = _cam(S, t)
+            for name, box in S.prop_boxes(t):
+                top = cam((0, box[1]))[1]
+                assert top >= floor + vs.TEXT_MARGIN - 1, (
+                    '%s reaches frame y %.0f, text floor is %.0f' % (name, top, floor))
+
+
+def test_the_arena_is_visible_and_never_brighter_than_the_body():
+    """the numbers behind 'one value dimmer': the stroke has to read on a near-black
+    frame, and the white figure has to stay the brightest thing in the picture"""
+    bg = _lum('#05060a')
+    for rec in (WALL_REC, GAP_REC):
+        spec = _arena(rec)
+        body = _lum(spec['figures'][0]['color'])
+        for p in _scenery(spec):
+            line = _lum(p['color'])
+            assert line / bg >= 8.0, '%s stroke is %.1fx the background' % (p['type'], line / bg)
+            assert line <= 0.20 * body, '%s stroke is %.0f%% of the body' % (p['type'], 100 * line / body)
+            for k in ('cap', 'deep', 'fill'):
+                if p.get(k):
+                    assert _lum(p[k]) <= 0.25 * body, '%s.%s is too bright' % (p['type'], k)
+
+
+def test_a_gap_is_darker_than_the_floor_it_was_cut_from():
+    spec = _arena(GAP_REC)
+    gap = _scenery(spec)[0]
+    assert _lum(gap['void']) < 0.5 * _lum('#08080c'), 'a hole has to be darker than the floor'
+
+
+def test_a_wall_stands_above_the_head_and_a_gap_leaves_floor_at_both_edges():
+    spec = _arena(WALL_REC)
+    wall = _scenery(spec)[0]
+    fig_h = obstacles.figure_height(spec['figures'][0]['scale'])
+    hs = [st['h'] for st in wall['steps']]
+    assert max(hs) > fig_h, 'the tallest level is %.0f and the figure is %.0f' % (max(hs), fig_h)
+    assert min(hs) < 0.75 * fig_h, 'the lowest level is at the head, so there are no levels'
+    assert hs == sorted(hs), 'the levels have to rise in the order the lanes stand'
+    if wall.get('max_h'):
+        assert max(hs) <= wall['max_h'] + .1, 'the wall was cut to the figure, not the frame'
+
+    spec = _arena(GAP_REC)
+    gap = _scenery(spec)[0]
+    view = obstacles.view_of(spec['camera']['keys'])
+    lanes = [spec['lanes'][k] for k in sorted(spec['lanes'])]
+    assert gap['x0'] > view[0] and gap['x1'] < view[1], 'the gap runs off the frame'
+    assert gap['x0'] <= lanes[0][0] + 40 and gap['x1'] >= lanes[-1][1] - 40, \
+        'the gap has to sit under every lane'
+
+
+def test_a_taller_figure_gets_a_shorter_wall_rather_than_one_in_the_words():
+    """two lanes draw the body 1.3x bigger, so the same wall would reach the text.
+    The height is cut to the picture instead of to the figure."""
+    spec = _arena(TWO_LANE_WALL)
+    wall = _scenery(spec)[0]
+    fig_h = obstacles.figure_height(spec['figures'][0]['scale'])
+    assert wall['max_h'] and max(st['h'] for st in wall['steps']) <= wall['max_h'] + .1
+    assert max(st['h'] for st in wall['steps']) < 1.45 * fig_h
+
+
+def test_an_arena_that_is_not_built_draws_nothing_and_says_why():
+    spec = _arena(SLOPE_REC)
+    assert spec['arena']['archetype'] == 'slope'
+    assert spec['arena']['built'] is False
+    assert 'not built' in spec['arena']['reason']
+    assert not _scenery(spec), 'an unbuilt archetype drew scenery anyway'
+
+
+def test_both_arena_clips_validate_on_every_frame():
+    """the export bar: no hard failure anywhere in the twenty-four seconds"""
+    for rec in (WALL_REC, GAP_REC):
+        spec = _arena(rec)
+        S = render.Scene(spec)
+        bad = []
+        for f in range(int(spec['duration'] * spec['fps'])):
+            t = f / spec['fps']
+            Js = [S.figure_joints(fg, t) for fg in S.scene_figures()]
+            hard, _dg = S.validate_scene(t, Js)
+            if hard:
+                bad.append((f, hard))
+        assert not bad, '%s: %r' % (rec['title'], bad[:2])
+
+
+def test_the_arena_is_actually_painted():
+    """what is drawn, not what is configured: the wall's pixels land on the wall, and
+    the inside of the gap is darker than the floor beside it"""
+    spec = _arena(WALL_REC)
+    S = render.Scene(spec)
+    img, _Js = S.frame(13.0)
+    cam = _cam(S, 13.0)
+    wall = _scenery(spec)[0]
+    st = wall['steps'][-1]
+    x = int(cam(((st['x0'] + st['x1']) / 2.0, 0))[0])
+    y = int(cam((0, S.ground - st['h'] * 0.5))[1])
+    px = img.getpixel((x, y))
+    assert max(px) > max(render.hexc(wall['fill'])), 'nothing was painted at the wall: %r' % (px,)
+
+    spec = _arena(GAP_REC)
+    S = render.Scene(spec)
+    img, _Js = S.frame(13.0)
+    cam = _cam(S, 13.0)
+    gap = _scenery(spec)[0]
+    # read across the lip, not across the frame: the world light lifts the whole
+    # bottom of the picture, so a void pixel at the centre and a floor pixel at the
+    # edge differ by the light as much as by the hole. Twenty pixels apart, the only
+    # difference is the step the eye reads as an edge.
+    vy = int(cam((0, S.ground + gap['drop'] * 0.08))[1])
+    inside = img.getpixel((int(cam((gap['x0'] + 24.0, 0))[0]), vy))
+    outside = img.getpixel((int(cam((gap['x0'] - 24.0, 0))[0]), vy))
+    assert sum(inside) < sum(outside), 'the gap is not darker than the floor: %r vs %r' % (
+        inside, outside)
+
+
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith('test_')]
 
 

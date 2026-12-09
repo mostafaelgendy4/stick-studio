@@ -255,6 +255,27 @@ def test_every_topic_names_a_unit_the_counter_can_show():
     assert not bad, bad
 
 
+def test_every_topic_names_the_obstacle_it_is_about():
+    """the arena is drawn, so every topic has to name one of the six archetypes.
+
+    A topic added to the library without a line in the obstacle table is a topic that
+    would render an empty field, and an empty field is the thing this work exists to
+    end. One archetype per clip, the same way there is one metaphor per clip."""
+    import obstacles
+    lib = stage.library()
+    missing = [t['title'] for t in lib if t['title'] not in obstacles.BY_TOPIC]
+    assert not missing, missing
+    for t in lib:
+        kind = obstacles.for_record(t)
+        assert kind in obstacles.ARCHETYPES, (t['title'], kind)
+    # and nothing in the table names a topic that no longer exists
+    known = set(t['title'] for t in lib)
+    stale = sorted(k for k in obstacles.BY_TOPIC if k not in known)
+    assert not stale, stale
+    built = [k for k, a in obstacles.ARCHETYPES.items() if a['built']]
+    assert sorted(built) == ['gap', 'wall'], built
+
+
 def test_a_count_of_one_is_written_in_the_singular():
     """the counter climbs from zero, so every topic passes through one: "1 OBSTACLES"
     on a published frame reads as a mistake. The drawn label, not the raw value, is
