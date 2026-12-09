@@ -676,6 +676,37 @@ def test_prop_may_not_carry_readable_text():
     assert [h for h in hard if h.startswith('prop-carries-text')], hard
 
 
+def test_the_vignette_has_no_edge():
+    """a vignette with a knee in it draws a soft ring across a near-black frame, and
+    the ring is the first thing a viewer sees on a good screen. The mask has to fall
+    smoothly the whole way and carry enough noise that the 8-bit multiply cannot
+    print a band.
+
+    The profile is averaged inside radius bins first: the dither is what breaks the
+    banding, so the smoothness has to be read with the noise averaged out, not
+    through it."""
+    import render
+    import numpy as np
+    s = render.Scene.__new__(render.Scene)
+    s.CW, s.CH = 1080, 1920
+    m = np.asarray(s._vignette(0.55), float)[:, :, 0] / 255.0
+    yy, xx = np.mgrid[0:s.CH, 0:s.CW]
+    nx = (xx - s.CW / 2) / (s.CW / 2)
+    ny = (yy - s.CH / 2) / (s.CH / 2)
+    r = np.clip(np.sqrt(nx ** 2 * .85 + ny ** 2) / 1.36, 0, 1)
+    bins = np.linspace(0, 1, 161)
+    idx = np.clip(np.digitize(r.ravel(), bins) - 1, 0, len(bins) - 2)
+    cnt = np.maximum(np.bincount(idx, minlength=len(bins)), 1)
+    prof = np.bincount(idx, weights=m.ravel(), minlength=len(bins)) / cnt
+    solid = cnt > 500                 # the last bins are corners, a handful of pixels
+    prof = prof[solid]
+    d2 = np.diff(np.diff(prof))
+    assert np.abs(d2).max() <= 0.004, np.abs(d2).max()
+    # half a level of noise: adjacent pixels differ by about a third of a level on
+    # average, which is enough to break a contour and far too little to see
+    assert np.abs(np.diff(m, axis=1)).mean() > 0.0008
+
+
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith('test_')]
 
 

@@ -165,6 +165,11 @@ class Scene:
         arr = np.asarray(self.bg, dtype=np.int16)
         arr = arr + np.random.default_rng(7).integers(-1, 2, arr.shape, dtype=np.int16)
         self.bg = Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8))
+        # the supersample averages the background dither away on the way down, so a
+        # near-black gradient still lands in 1-level bands at output size. One level
+        # of fixed grain, added after the downscale, is what breaks the contour.
+        self.grain = np.random.default_rng(13).integers(-1, 2, (self.H, self.W, 3),
+                                                       dtype=np.int16)
         self._text_fonts = {}
         self.text_items = textlayer.plan(spec) if spec.get('text') else []
         self.text_placed, self.text_geo = ([], {})
@@ -184,12 +189,25 @@ class Scene:
         return Image.fromarray(np.repeat(img, self.CW, axis=1).astype('uint8'))
 
     def _vignette(self, strength):
+        """A falloff with no edge anywhere.
+
+        The old mask was flat out to r=0.35 and then fell, and a clip leaves a break
+        in the first derivative: on a near-black field that break draws a soft ring
+        across the header and down both sides. This one is a single smooth power
+        from the centre to the corners, so its slope changes continuously and there
+        is no line for the eye to find.
+
+        The mask also carries half a level of noise. The multiply that applies it
+        rounds to 8 bits, and on a near-black field those roundings would otherwise
+        land in the same place along a contour and print as a band.
+        """
         yy, xx = np.mgrid[0:self.CH, 0:self.CW]
         nx = (xx - self.CW / 2) / (self.CW / 2)
         ny = (yy - self.CH / 2) / (self.CH / 2)
-        r = np.sqrt(nx ** 2 * .85 + ny ** 2)
-        v = np.clip(1 - strength * np.clip(r - .35, 0, 1) ** 1.4, 0, 1)
-        return Image.fromarray((np.dstack([v] * 3) * 255).astype('uint8'))
+        r = np.clip(np.sqrt(nx ** 2 * .85 + ny ** 2) / 1.36, 0, 1)
+        v = 1 - strength * r ** 2.2
+        arr = v * 255.0 + np.random.default_rng(11).uniform(-0.5, 0.5, v.shape)
+        return Image.fromarray(np.clip(np.dstack([arr] * 3), 0, 255).astype('uint8'))
 
     def _radial(self, n):
         yy, xx = np.mgrid[0:n, 0:n]
@@ -970,7 +988,9 @@ class Scene:
         mw = self.tracked_w(mk['text'], self.f_mark, mk.get('tracking', 5) * SS)
         self.tracked(d, ((self.CW - mw) / 2, mk['y'] * SS), mk['text'], self.f_mark,
                      hexc(mk.get('color', '#66666e'), int(255 * mk.get('opacity', .8))), mk.get('tracking', 5) * SS)
-        return base.resize((self.W, self.H), Image.LANCZOS), Js
+        out = base.resize((self.W, self.H), Image.LANCZOS)
+        arr = np.asarray(out, dtype=np.int16) + self.grain
+        return Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8)), Js
 
     # ---------- collision lanes ----------
     OBJECT_PROPS = ('scale', 'blocks', 'flag', 'stairs', 'chart', 'box', 'bars')
