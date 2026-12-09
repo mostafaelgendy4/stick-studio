@@ -1,7 +1,9 @@
 {
- "used": [],
+ "used": [
+  "Pipeline test: one figure, one chart."
+ ],
  "last_day": "2026-12-09",
- "made_today": 0,
+ "made_today": 1,
  "skipped": [
   {
    "topic": "Pipeline test: one figure, one chart.",
