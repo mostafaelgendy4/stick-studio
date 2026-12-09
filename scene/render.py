@@ -633,9 +633,20 @@ class Scene:
         return ikent.get('target', (0, 0))
 
     def figure_joints(self, spec, t):
-        fx = self.figure_x(spec, t)
         sc = spec.get('scale', 1.0)
-        p = rig.clip_pose_at(spec.get('clip', 'walk'), t * spec.get('speed', 1.0),
+        gt = spec.get('gait')
+        if gt:
+            # the figure's own speed profile owns both its position and the time the
+            # walk clip is at, so an eased body takes eased steps and the planted
+            # foot cannot slide (see gait.py)
+            import gait
+            tr = gait.travel(gt, spec.get('clip', 'walk'), sc)
+            fx = tr.x(t)
+            clip_t = tr.phase(t)
+        else:
+            fx = self.figure_x(spec, t)
+            clip_t = t * spec.get('speed', 1.0)
+        p = rig.clip_pose_at(spec.get('clip', 'walk'), clip_t,
                              spec.get('arm_cap'))
         w = keyed(spec.get('stand', []), t, ['w']).get('w', 0.0)
         if w > 0:
