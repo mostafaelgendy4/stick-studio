@@ -200,8 +200,8 @@ def stage_one(settings, error='', custom=''):
                      '<button type="submit">Build this one</button></form></div>'
                      % (t['n'], html.escape(t['title']), rows, t['n']))
     body = (('%s' % ('<div class="err">%s</div>' % html.escape(error) if error else ''))
-            + '<p class="muted">%s</p>' % html.escape(stage.ASK_TOPIC)
             + ''.join(cards)
+            + '<p class="muted">%s</p>' % html.escape(stage.ASK_TOPIC)
             + '<div class="card"><h2>Your own idea</h2>'
               '<form method="post" action="/topic">'
               '<label for="custom">Write it as A vs B</label>'
@@ -234,8 +234,8 @@ def stage_two(topic, error=''):
               '<dt>hud</dt><dd>%s</dd></dl>'
               '<div class="pick"><a class="muted" href="/">change the topic</a></div></div>'
               % (html.escape(topic['title']), html.escape(topic['arena']), html.escape(topic['hud']))
-            + '<p class="muted">%s</p>' % html.escape(stage.ASK_ACTION)
             + ''.join(rows)
+            + '<p class="muted">%s</p>' % html.escape(stage.ASK_ACTION)
             + '<div class="card"><h2>Your own action</h2>'
               '<form method="post" action="/build">'
               '<input type="hidden" name="t" value="%s">'
