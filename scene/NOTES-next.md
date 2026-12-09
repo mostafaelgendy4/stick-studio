@@ -95,3 +95,24 @@ vertical space, so the figures keep scale 1.38, and the slam keeps the band
 428..608 to itself. It needs its own rules: names clear the counter by 14 px,
 each name stays inside the safe area, and no name may cross a figure's ink at
 any frame.
+
+## the middle fate (in progress)
+
+The middle figure needs its own kind of failure, not a second stop time. The
+pick: it stumbles. The chest pitches forward over a bent near leg, the far leg
+reaches out, one arm swings down toward the floor, then it takes the step back
+and keeps running. It never quits, it loses ground. That is a different fate
+from the loser's held quit pose and from the survivor's pace.
+
+`rig.STUMBLE` exists and reads right in a still. Not wired into `vs.build` yet.
+Wiring left: a stumble event on the middle figure's stand track instead of a
+stop time, its own statement ("<Name> stumbles." rather than "stops"), and a
+body cue when the weight lands (scene_cues reads props, light, hud and footfalls
+but not a figure's own descent, so the knee and the catch are silent today).
+
+Open defect found by the validator on the first wiring: the middle figure's
+painted box runs 3 px past its lane's left edge at the last frames (367..652 in
+[370, 720], frame 1436). The lane centring was measured against the run clip, so
+a figure that leaves the clip has to be re-centred against the widest pose it
+now shows, with the glow tail counted. Do not ship the middle lane until that
+is zero and the stumble has its own statement and cue.

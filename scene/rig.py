@@ -258,7 +258,18 @@ QUIT = base_pose(dict(lean=10.0, head=-14.0, shDrop=0.05,
                       dx=0.055))
 QUIT['hipY'] = solve_hipY(QUIT, RIG)
 
-POSES = {'stand': STAND, 'quit': QUIT}
+# Someone who stumbles, not someone who quits. The chest pitches forward over a
+# bent near leg, the far leg reaches out to catch the weight, and the near arm
+# swings down toward the floor. Nothing here is held: it is a body losing a step
+# and taking it back, which is a different fate from standing still.
+STUMBLE = base_pose(dict(lean=18.0, head=8.0, shDrop=0.08,
+                         tN=30.0, kN=40.0, fN=-4.0,
+                         tF=-18.0, kF=24.0, fF=6.0,
+                         aN=26.0, eN=10.0, aF=-14.0, eF=12.0,
+                         dx=0.0))
+STUMBLE['hipY'] = solve_hipY(STUMBLE, RIG)
+
+POSES = {'stand': STAND, 'quit': QUIT, 'stumble': STUMBLE}
 
 def blend(a, b, w):
     out = {}
