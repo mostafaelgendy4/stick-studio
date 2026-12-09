@@ -312,8 +312,8 @@ NOT_WHY = {
 }
 
 
-def choose(idea):
-    """the situation this idea behaves like, and why it beat the others.
+def _table(idea):
+    """the table's own answer: the floor under every other reader.
 
     A declared situation that is not built is named as such: the tool reports what
     it cannot draw instead of substituting the nearest shape it has.
@@ -353,6 +353,97 @@ def choose(idea):
             'reading': r}
 
 
+# ---------------- a reader on top of the table ----------------
+# A model may answer first, and it may not break anything. It answers with one of the
+# declared ids and nothing else: never a new shape, never prose. If it names something
+# undeclared, names nothing, raises, or is not there at all, the table answers exactly
+# as it does with no reader. The table is the floor; the model is an upgrade.
+MIN_REASON = 80          # a reason shorter than this is a label, not a reason
+
+
+def _check(idea, answer):
+    """validate a reader's answer against the vocabulary. Returns (clean, why_not)."""
+    if answer is None:
+        return None, 'the reader answered nothing'
+    if not isinstance(answer, dict):
+        return None, 'the reader answered %r, which is not an answer' % (answer,)
+    pid = answer.get('primitive')
+    if pid not in PRIMITIVES:
+        return None, ('the reader answered %r, which is not one of the %d declared '
+                      'situations' % (pid, len(DECLARED)))
+    out = dict(answer)
+    reason = (out.get('reason') or '').strip()
+    out['thin_reason'] = len(reason) < MIN_REASON
+    out['evidence'] = list(out.get('evidence') or [])
+    out['rejected'] = list(out.get('rejected') or [])
+    if out['thin_reason'] and not out['evidence']:
+        return None, ('the reader answered %r with no evidence and no reason beyond '
+                      '%r, which is a label rather than a reading' % (pid, reason))
+    return out, None
+
+
+def choose(idea, reader=None):
+    """the situation this idea behaves like.
+
+    With no reader this is the table, offline and free. With a reader, the reader
+    answers first and the table is the floor: an answer that is undeclared, empty,
+    thin, or raised never reaches the caller, and the table's answer is returned
+    with a note saying the reader was passed over and why.
+    """
+    table = _table(idea)
+    if reader is None:
+        table['reader'] = {'used': False, 'why': 'no reader configured: the table answered'}
+        return table
+    try:
+        raw = reader(idea, [p['id'] for p in DECLARED])
+    except Exception as exc:                      # a reader must never break a build
+        table['reader'] = {'used': False, 'why': 'the reader failed: %s' % (exc,)}
+        return table
+    clean, why = _check(idea, raw)
+    if clean is None:
+        table['reader'] = {'used': False, 'why': why}
+        return table
+    out = _table(idea)
+    out['primitive'] = clean['primitive']
+    p = PRIMITIVES[clean['primitive']]
+    out['built'] = bool(p['draw'])
+    out['reason'] = (clean.get('reason') or '').strip()
+    out['evidence_reader'] = clean['evidence']
+    out['rejected_reader'] = clean['rejected']
+    out['thin_reason'] = clean['thin_reason']
+    out['table_primitive'] = table['primitive']
+    out['table_reason'] = table['reason']
+    out['reader'] = {'used': True, 'why': 'the reader answered with a declared situation'}
+    if not p['draw']:
+        out['reason'] = ('This reads as %s, which is declared and not built, so the '
+                         'studio cannot draw this idea yet.' % p['id'])
+    return out
+
+
+def answer(c):
+    """the one line whoever is feeding the tool needs, drawn or refused"""
+    if c.get('built'):
+        return '%s: %s' % (c['primitive'], c['reason'])
+    return ('Cannot draw this yet: the idea is %s, and %s is not built.'
+            % (c.get('primitive') or 'not in the vocabulary', c.get('primitive') or 'it'))
+
+
+def compare(ideas, reader=None):
+    """the table and the reader on the same ideas, side by side.
+
+    The only way to know whether a reader is reading the idea or writing a plausible
+    sentence is to put it next to a dumb baseline and look at both answers.
+    """
+    rows = []
+    for idea in ideas:
+        t = _table(idea)
+        r = choose(idea, reader) if reader else None
+        rows.append({'idea': idea, 'table': t, 'reader': r,
+                     'same': (r or {}).get('primitive') == t['primitive'],
+                     'fallback': bool(r and not r.get('reader', {}).get('used'))})
+    return rows
+
+
 def main(argv):
     if not argv:
         print(__doc__)
@@ -361,6 +452,7 @@ def main(argv):
         return 0
     for idea in argv:
         c = choose(idea)
+        print('answer    : %s' % answer(c))
         print('idea      : %s' % c['idea'])
         print('primitive : %s%s' % (c['primitive'], '' if c['built'] else '  (not built)'))
         print('reason    : %s' % c['reason'])
