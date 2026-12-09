@@ -1,0 +1,478 @@
+{
+ "_note": "Every string that reaches a frame lives in this file, and nothing in scene/ or app/ writes one. The values below are placeholders: they are here so the video has something to render, not because anyone approved them. Replace a value and the next build uses it; no animation code is touched. Keys are the topic's id in app/stage_library.json.",
+ "shared": {
+  "_note": "the lines that are built from a topic's own names. {left} and {right} are the names in the order they stand, {name} is one name.",
+  "intro": "{left} against {right}.",
+  "stop": "{name} stops.",
+  "stumble": "{name} stumbles.",
+  "slam": "{name}.",
+  "watermark": "",
+  "caption": "",
+  "publish_title": "{title}",
+  "publish_description": "{names}.\n\n{action}\n\n{credits}",
+  "units": {
+   "DAYS": "DAY",
+   "KM": "KM",
+   "LITRES": "LITRE",
+   "COINS": "COIN",
+   "REPS": "REP",
+   "KG": "KG",
+   "OBSTACLES": "OBSTACLE",
+   "PLATFORMS": "PLATFORM",
+   "PLANKS": "PLANK",
+   "TRIES": "TRY",
+   "%": "%",
+   "M": "M",
+   "STEPS": "STEP",
+   "YEARS": "YEAR",
+   "FOLLOWERS": "FOLLOWER",
+   "SKILL": "SKILL"
+  },
+  "intro3": "{left}, {middle} and {right}."
+ },
+ "topics": {
+  "best-over-a-year": {
+   "title": "WHO BECOMES THE BEST?",
+   "arena_line": "365 days. One shot a day.",
+   "climax": "one figure stops dead, the other walks on",
+   "names": [
+    "TALENT",
+    "HARD WORK",
+    "CONSISTENCY"
+   ],
+   "counter": {
+    "unit": "SKILL",
+    "one": "SKILL",
+    "to": 100
+   }
+  },
+  "the-4am-run": {
+   "title": "WHO FINISHES THE RUN?",
+   "arena_line": "42 km. 4 AM. Freezing.",
+   "climax": "one figure stops dead, the other walks on",
+   "names": [
+    "COMFORT",
+    "DISCIPLINE",
+    "OBSESSION"
+   ],
+   "counter": {
+    "unit": "KM",
+    "one": "KM",
+    "to": 42
+   }
+  },
+  "the-barbell": {
+   "title": "WHO LIFTS IT?",
+   "arena_line": "The bar gains 10 kg every round.",
+   "climax": "one figure stops dead, the other walks on",
+   "names": [
+    "LAZY",
+    "REVENGE"
+   ],
+   "counter": {
+    "unit": "REPS",
+    "one": "REP",
+    "to": 30
+   }
+  },
+  "the-gap": {
+   "title": "WHO CROSSES THE GAP?",
+   "arena_line": "Platforms break under you. The gap stays.",
+   "climax": "one figure stops dead, the other walks on",
+   "names": [
+    "OVERTHINKING",
+    "ACTION",
+    "FEARLESS"
+   ],
+   "counter": {
+    "unit": "PLATFORMS",
+    "one": "PLATFORM",
+    "to": 30
+   }
+  },
+  "hundred-days": {
+   "title": "WHO SURVIVES 100 DAYS?",
+   "arena_line": "100 days marked on one road.",
+   "climax": "one figure stops dead, the other walks on",
+   "names": [
+    "MOTIVATION",
+    "DISCIPLINE",
+    "CONSISTENCY"
+   ],
+   "counter": {
+    "unit": "DAYS",
+    "one": "DAY",
+    "to": 100
+   }
+  },
+  "the-tower": {
+   "title": "WHO BUILDS THE TALLEST TOWER?",
+   "arena_line": "One block on another, all the way up.",
+   "climax": "one figure stops dead, the other walks on",
+   "names": [
+    "ARROGANCE",
+    "HUMILITY"
+   ],
+   "counter": {
+    "unit": "M",
+    "one": "M",
+    "to": 10
+   }
+  },
+  "the-tree": {
+   "title": "WHO GROWS THE TREE?",
+   "arena_line": "One seed. One watering can.",
+   "climax": "one figure stops dead, the other walks on",
+   "names": [
+    "IMPATIENCE",
+    "PERFECTIONISM",
+    "PATIENCE"
+   ],
+   "counter": {
+    "unit": "M",
+    "one": "M",
+    "to": 30
+   }
+  },
+  "the-tightrope": {
+   "title": "WHO CROSSES THE ROPE?",
+   "arena_line": "A tightrope in open wind.",
+   "climax": "one figure stops dead, the other walks on",
+   "names": [
+    "FEAR",
+    "DESPERATION",
+    "COURAGE"
+   ],
+   "counter": {
+    "unit": "M",
+    "one": "M",
+    "to": 30
+   }
+  },
+  "the-wall": {
+   "title": "WHO CLIMBS THE WALL?",
+   "arena_line": "Every level of the wall is taller.",
+   "climax": "one figure stops dead, the other walks on",
+   "names": [
+    "EXCUSES",
+    "RESPONSIBILITY",
+    "DETERMINATION"
+   ],
+   "counter": {
+    "unit": "M",
+    "one": "M",
+    "to": 10
+   }
+  },
+  "the-star": {
+   "title": "WHO REACHES THE STAR?",
+   "arena_line": "A star with no staircase under it.",
+   "climax": "one figure stops dead, the other walks on",
+   "names": [
+    "DREAMER",
+    "DOER",
+    "ACHIEVER"
+   ],
+   "counter": {
+    "unit": "STEPS",
+    "one": "STEP",
+    "to": 30
+   }
+  },
+  "one-coin": {
+   "title": "WHO BUILDS WEALTH?",
+   "arena_line": "One coin. Ten years.",
+   "climax": "one figure stops dead, the other walks on",
+   "names": [
+    "POOR",
+    "RICH",
+    "BILLIONAIRE"
+   ],
+   "counter": {
+    "unit": "COINS",
+    "one": "COIN",
+    "to": 30
+   }
+  },
+  "ten-years": {
+   "title": "WHO WINS IN 10 YEARS?",
+   "arena_line": "Ten years measured on one line.",
+   "climax": "one figure stops dead, the other walks on",
+   "names": [
+    "SHORT TERM",
+    "LONG TERM"
+   ],
+   "counter": {
+    "unit": "YEARS",
+    "one": "YEAR",
+    "to": 10
+   }
+  },
+  "the-tank": {
+   "title": "WHO FILLS THE TANK?",
+   "arena_line": "One tank. Three ways to fill it.",
+   "climax": "one figure stops dead, the other walks on",
+   "names": [
+    "HARD WORKER",
+    "SMART WORKER",
+    "STRATEGIC THINKER"
+   ],
+   "counter": {
+    "unit": "LITRES",
+    "one": "LITRE",
+    "to": 30
+   }
+  },
+  "the-desert": {
+   "title": "WHO CROSSES THE DESERT?",
+   "arena_line": "A desert crossing with limited water.",
+   "climax": "one figure stops dead, the other walks on",
+   "names": [
+    "QUITTER",
+    "SURVIVOR",
+    "WINNER"
+   ],
+   "counter": {
+    "unit": "KM",
+    "one": "KM",
+    "to": 42
+   }
+  },
+  "the-summit": {
+   "title": "WHO REACHES THE SUMMIT?",
+   "arena_line": "A mountain climbed in a storm.",
+   "climax": "one figure stops dead, the other walks on",
+   "names": [
+    "UNSTOPPABLE"
+   ],
+   "counter": {
+    "unit": "M",
+    "one": "M",
+    "to": 30
+   }
+  },
+  "stair-or-rocket": {
+   "title": "WHO WINS IN 365 DAYS?",
+   "arena_line": "A staircase beside a launch pad.",
+   "climax": "one figure stops dead, the other walks on",
+   "names": [
+    "ONE PERCENT",
+    "INSTANT SUCCESS"
+   ],
+   "counter": {
+    "unit": "SKILL",
+    "one": "SKILL",
+    "to": 100
+   }
+  },
+  "the-deep": {
+   "title": "WHO SWIMS THE DEEPEST?",
+   "arena_line": "The sea floor keeps dropping away.",
+   "climax": "one figure stops dead, the other walks on",
+   "names": [
+    "COMFORT ZONE",
+    "GROWTH ZONE",
+    "DANGER ZONE"
+   ],
+   "counter": {
+    "unit": "M",
+    "one": "M",
+    "to": 30
+   }
+  },
+  "flying-coins": {
+   "title": "WHO GETS RICH?",
+   "arena_line": "Coins in the air above a bare field.",
+   "climax": "one figure stops dead, the other walks on",
+   "names": [
+    "CHASER",
+    "BUILDER"
+   ],
+   "counter": {
+    "unit": "COINS",
+    "one": "COIN",
+    "to": 30
+   }
+  },
+  "the-forest": {
+   "title": "WHO REACHES THE CITY?",
+   "arena_line": "A forest, with a city beyond it.",
+   "climax": "one figure stops dead, the other walks on",
+   "names": [
+    "FOLLOWER",
+    "LEADER",
+    "INNOVATOR"
+   ],
+   "counter": {
+    "unit": "FOLLOWERS",
+    "one": "FOLLOWER",
+    "to": 30
+   }
+  },
+  "the-marathon": {
+   "title": "WHO FINISHES THE MARATHON?",
+   "arena_line": "26 miles of road.",
+   "climax": "one figure stops dead, the other walks on",
+   "names": [
+    "NO PROGRESS",
+    "SLOW",
+    "RAPID"
+   ],
+   "counter": {
+    "unit": "KM",
+    "one": "KM",
+    "to": 42
+   }
+  },
+  "the-course": {
+   "title": "WHO ESCAPES THE COURSE?",
+   "arena_line": "A wall, a gap, a locked door.",
+   "climax": "one figure stops dead, the other walks on",
+   "names": [
+    "STRONGEST",
+    "FASTEST",
+    "SMARTEST"
+   ],
+   "counter": {
+    "unit": "OBSTACLES",
+    "one": "OBSTACLE",
+    "to": 3
+   }
+  },
+  "the-long-round": {
+   "title": "WHO LASTS THE LONGEST?",
+   "arena_line": "Each lap is longer than the one before.",
+   "climax": "one figure stops dead, the other walks on",
+   "names": [
+    "SPEED",
+    "STRENGTH",
+    "ENDURANCE"
+   ],
+   "counter": {
+    "unit": "%",
+    "one": "%",
+    "to": 100
+   }
+  },
+  "the-island": {
+   "title": "WHO SURVIVES THE ISLAND?",
+   "arena_line": "One island. One night of rain.",
+   "climax": "one figure stops dead, the other walks on",
+   "names": [
+    "SOLO",
+    "TEAM",
+    "STRATEGIST"
+   ],
+   "counter": {
+    "unit": "DAYS",
+    "one": "DAY",
+    "to": 30
+   }
+  },
+  "the-bridge": {
+   "title": "WHO CROSSES THE BRIDGE?",
+   "arena_line": "The bridge loses a plank every step.",
+   "climax": "one figure stops dead, the other walks on",
+   "names": [
+    "FEARFUL",
+    "RECKLESS",
+    "FEARLESS"
+   ],
+   "counter": {
+    "unit": "PLANKS",
+    "one": "PLANK",
+    "to": 12
+   }
+  },
+  "the-log": {
+   "title": "WHO HOLDS THE WEIGHT?",
+   "arena_line": "The logs get heavier up the mountain.",
+   "climax": "one figure stops dead, the other walks on",
+   "names": [
+    "WEAK",
+    "TRAINED",
+    "UNBREAKABLE"
+   ],
+   "counter": {
+    "unit": "KG",
+    "one": "KG",
+    "to": 200
+   }
+  },
+  "the-archer": {
+   "title": "WHO HITS THE TARGET?",
+   "arena_line": "100 arrows. One target.",
+   "climax": "one figure stops dead, the other walks on",
+   "names": [
+    "BEGINNER",
+    "EXPERIENCED",
+    "MASTER"
+   ],
+   "counter": {
+    "unit": "%",
+    "one": "%",
+    "to": 100
+   }
+  },
+  "the-snow": {
+   "title": "WHO SURVIVES THE SNOW?",
+   "arena_line": "A frozen mountain. No shelter.",
+   "climax": "one figure stops dead, the other walks on",
+   "names": [
+    "ONE DAY",
+    "THIRTY DAYS",
+    "ONE HUNDRED DAYS"
+   ],
+   "counter": {
+    "unit": "DAYS",
+    "one": "DAY",
+    "to": 30
+   }
+  },
+  "ten-metres": {
+   "title": "WHO CLEARS THE WALL?",
+   "arena_line": "A 10 metre wall. How many tries?",
+   "climax": "one figure stops dead, the other walks on",
+   "names": [
+    "ONE ATTEMPT",
+    "TEN ATTEMPTS",
+    "NEVER GIVE UP"
+   ],
+   "counter": {
+    "unit": "TRIES",
+    "one": "TRY",
+    "to": 87
+   }
+  },
+  "the-hill": {
+   "title": "WHO REACHES THE CITY ON THE HILL?",
+   "arena_line": "A city on a hill across a deep gap.",
+   "climax": "one figure stops dead, the other walks on",
+   "names": [
+    "CLIMBER",
+    "RUNNER",
+    "BUILDER"
+   ],
+   "counter": {
+    "unit": "%",
+    "one": "%",
+    "to": 100
+   }
+  },
+  "the-stone-wall": {
+   "title": "WHO BREAKS THE WALL?",
+   "arena_line": "A stone wall that will not move.",
+   "climax": "one figure stops dead, the other walks on",
+   "names": [
+    "STRENGTH",
+    "TECHNIQUE",
+    "WILLPOWER"
+   ],
+   "counter": {
+    "unit": "%",
+    "one": "%",
+    "to": 100
+   }
+  }
+ }
+}

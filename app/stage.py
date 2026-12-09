@@ -188,7 +188,9 @@ def record_for(topic, action=None, seed=None):
     acts = actions(topic, seed=seed)
     a = action or next((x for x in acts if x['buildable']), acts[0])
     chars = topic.get('characters') or []
-    return {'title': topic['title'], 'hud': topic.get('hud', ''),
+    # the id is what the copy file is keyed by, so a record that goes to the scene
+    # layer can find its own words
+    return {'id': topic.get('id'), 'title': topic['title'], 'hud': topic.get('hud', ''),
             'arena': topic.get('arena', ''),
             'arena_line': topic.get('arena_line', ''),
             'winner': len(chars) - 1,

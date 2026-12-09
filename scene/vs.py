@@ -21,6 +21,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import _video1                                  # palette, scale, ground, accent
 import obstacles                                # the arena, drawn
+import words                                    # every string that reaches a frame
 
 FPS = 60
 DUR = 24.0
@@ -325,13 +326,13 @@ def _story(rec, names):
     # act one holds the names and act two says what happens.
     climax = rec['action']['climax']
     if len(names) == 2:
-        intro = '%s against %s.' % (names[0], names[1])
-        stop_slots = [(16.2, ACT_STOP - 0.2, names[0], 'stops')]
+        intro = words.shared('intro', left=names[0], right=names[1])
+        stop_slots = [(16.2, ACT_STOP - 0.2, names[0], 'stop')]
         climax_slot = (ACT_RUN + 1.2, ACT_RUN + 4.78)
     else:
-        intro = '%s, %s and %s.' % (names[0], names[1], names[2])
-        stop_slots = [(15.82, 17.62, names[0], 'stops'),
-                      (17.64, 20.40, names[1], 'stumbles')]
+        intro = words.shared('intro3', left=names[0], middle=names[1], right=names[2])
+        stop_slots = [(15.82, 17.62, names[0], 'stop'),
+                      (17.64, 20.40, names[1], 'stumble')]
         climax_slot = (ACT_RUN + 1.2, ACT_RUN + 4.78)
     items = []
     arena = _sentence(rec.get('arena_line') or '')
@@ -348,9 +349,9 @@ def _story(rec, names):
                   't1': climax_slot[1], 'line': _sentence(climax)})
     for t0, t1, name, verb in stop_slots:
         items.append({'role': 'statement', 'size': 36, 't0': t0, 't1': t1,
-                      'line': '%s %s.' % (name, verb)})
+                      'line': words.shared(verb, name=name)})
     items.append({'role': 'slam', 'size': 78, 't0': ACT_SLAM, 't1': DUR + 0.2,
-                  'align': 'left', 'line': '%s.' % names[-1]})
+                  'align': 'left', 'line': words.shared('slam', name=names[-1])})
     return items
 
 
@@ -379,6 +380,24 @@ def _names(chars, winner):
 
 def build(topic='discipline vs motivation'):
     rec = record_of(topic)
+    # the copy file owns every string that reaches a frame, and the record keeps the
+    # mechanics: which lanes, which clip, how long. A topic from the library carries
+    # an id and takes its words from the file; a topic he typed has no id and its own
+    # words are the copy.
+    copy = words.for_record(rec)
+    if copy:
+        rec = dict(rec)
+        rec['title'] = copy['title']
+        rec['arena_line'] = copy.get('arena_line') or ''
+        rec['climax'] = copy['climax']
+        if len(copy['names']) != len(rec['characters']):
+            raise ValueError('the copy for %r names %d characters and the record draws %d'
+                             % (rec['title'], len(copy['names']), len(rec['characters'])))
+        rec['characters'] = [[n, ''] for n in copy['names']]
+        if copy.get('counter'):
+            c = copy['counter']
+            rec['counter'] = {'unit': c['unit'], 'to': c['to'],
+                              'unit_one': c.get('one') or c['unit']}
     chars = rec['characters']
     layout = LANES[len(chars)]
     names = _names(chars, rec['winner'])
@@ -425,8 +444,8 @@ def build(topic='discipline vs motivation'):
                 'format': '%d', 'color': '#f4f5f7', 'stack': True, 'unit_size': 20,
                 'hide': [[ACT_SLAM - 0.1, DUR + 0.3]],
                 'keys': _counter_keys(counter['to'])},
-        'caption': {'text': '', 'size': 40, 'y': 0.5},
-        'watermark': {'text': '', 'size': 30, 'y': 0.92},
+        'caption': {'text': words.shared('caption'), 'size': 40, 'y': 0.5},
+        'watermark': {'text': words.shared('watermark'), 'size': 30, 'y': 0.92},
         'props': props,
         # what the arena drew, so the studio can say it and a test can refuse a
         # topic whose archetype is not built yet
@@ -435,10 +454,15 @@ def build(topic='discipline vs motivation'):
                  'header': {'text': header, 'size': header_size(header), 'tracking': 7},
                  'items': _story(rec, names)},
         'publish': {
-            'title': rec['title'].title(),
-            'description': ('%s.\n\n%s\n\n{credits}'
-                            % (' against '.join(names).title(), rec['action']['name'].title())),
+            'title': words.shared('publish_title', title=rec['title'].title()),
+            'description': words.shared('publish_description',
+                                        names=' against '.join(names).title(),
+                                        action=rec['action']['name'].title(),
+                                        credits='{credits}'),
         },
+        # where the words came from, so the studio can say it and a test can prove
+        # that changing the file changes the frame
+        'copy': {'file': 'copy/video_copy.json', 'topic': rec.get('id')},
     }
     return spec
 

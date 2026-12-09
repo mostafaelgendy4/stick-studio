@@ -898,6 +898,75 @@ def test_the_arena_is_actually_painted():
         inside, outside)
 
 
+# ---------------- from an idea to a physical fact ----------------
+# The mapping is the product. These rules test the mapping, not a drawing.
+
+import primitives                                                 # noqa: E402
+
+SIX = ['Consistency beats intensity', 'The obstacle is the way',
+       'Comparison is the thief of joy', 'Skill is built one rep at a time',
+       "You can't pour from an empty cup", 'Discipline vs motivation']
+
+
+def test_the_same_idea_reads_the_same_twice():
+    """a tool that answers differently on a second ask is not a rule"""
+    for idea in SIX:
+        a, b = primitives.choose(idea), primitives.choose(idea)
+        assert a['primitive'] == b['primitive'], idea
+        assert a['reason'] == b['reason'], idea
+        assert a['reading']['scores'] == b['reading']['scores'], idea
+
+
+def test_different_ideas_do_not_all_land_on_the_same_shape():
+    """the wall is not the answer to everything: six ideas have to spread over the
+    four built situations, and the spread has to be a choice rather than a default"""
+    picks = [primitives.choose(i)['primitive'] for i in SIX]
+    built = [p for p in picks if p in primitives.BUILT]
+    assert len(set(built)) >= 4, picks
+    assert picks.count('obstruction') < len(SIX), picks
+
+
+def test_every_situation_declares_what_it_means_and_how_it_fails():
+    """a situation that cannot say what the figure does or how it fails is a drawing,
+    not a primitive"""
+    assert len(primitives.DECLARED) >= 20, len(primitives.DECLARED)
+    for p in primitives.DECLARED:
+        for k in ('id', 'physical', 'means', 'figure_does', 'fails', 'needs'):
+            assert p.get(k), (p['id'], k)
+        assert p['needs'], p['id']
+        for need in p['needs']:
+            assert need in primitives.CUES, (p['id'], need)
+
+
+def test_a_built_situation_names_a_prop_the_renderer_has():
+    """the four that are built have to be drawable today, not in principle"""
+    types = set(render.Scene.OBJECT_PROPS) | {'ground', 'road', 'door'}
+    for pid in primitives.BUILT:
+        draw = primitives.PRIMITIVES[pid]['draw']
+        assert draw in types, (pid, draw, sorted(types))
+
+
+def test_an_unbuilt_situation_is_refused_by_name():
+    """the tool reports what it cannot draw instead of substituting the nearest shape
+    it has, and it names the situation it would need"""
+    c = primitives.choose("You can't pour from an empty cup")
+    assert c['primitive'] == 'flow', c['primitive']
+    assert c['built'] is False
+    assert 'not built' in c['reason'] and 'flow' in c['reason'], c['reason']
+
+
+def test_every_reason_is_about_its_own_situation():
+    """six reasons that share a sentence would be one template wearing six hats"""
+    reasons = {}
+    for idea in SIX:
+        c = primitives.choose(idea)
+        assert len(c['reason']) > 80, c['reason']
+        assert c['reason'][0].isupper() and c['reason'].endswith('.'), c['reason']
+        if c['primitive'] in reasons:
+            assert reasons[c['primitive']] != c['reason'], 'two ideas, one reason'
+        reasons[c['primitive']] = c['reason']
+
+
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith('test_')]
 
 
