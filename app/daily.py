@@ -126,6 +126,29 @@ def README_FOR(d):
                ', '.join('%.1f' % t for t in beats) or 'none'))
 
 
+def slug(text, limit=40):
+    """a tag-safe piece of a topic: lowercase words joined by dashes"""
+    out = ''.join(c if c.isalnum() else '-' for c in (text or '').lower())
+    out = '-'.join(p for p in out.split('-') if p)
+    return out[:limit].strip('-')
+
+
+def unique_tag(today, topic, exists=None):
+    """A tag per video, not per day. Two runs on the same day used to compute the
+    same tag, the second release create failed quietly and its upload replaced the
+    first video: a whole clip was lost that way."""
+    if exists is None:
+        def exists(tag):
+            return subprocess.run(['gh', 'release', 'view', tag],
+                                  capture_output=True, text=True).returncode == 0
+    base = 'v-' + today + '-' + (slug(topic) or 'video')
+    tag, n = base, 1
+    while exists(tag):
+        n += 1
+        tag = '%s-%d' % (base, n)
+    return tag
+
+
 def publish(rec, tag):
     """upload the two files as release assets, so the page can link them without
     authentication and he can download them with one tap"""
@@ -203,9 +226,13 @@ def main():
         try:
             outdir = os.path.join(WORK, today + '-' + str(made))
             rec = produce(topic, outdir)
-            tag = 'v-' + today + '-' + str(made)
-            subprocess.run(['gh', 'release', 'create', tag, '--title', rec['title'],
-                            '--notes', rec.get('text', '')[:4000]], capture_output=True, text=True)
+            tag = unique_tag(today, topic)
+            cr = subprocess.run(['gh', 'release', 'create', tag, '--title', rec['title'],
+                                 '--notes', rec.get('text', '')[:4000]],
+                                capture_output=True, text=True)
+            if cr.returncode != 0:
+                raise RuntimeError('release create failed for %s: %s'
+                                   % (tag, (cr.stderr or cr.stdout)[-600:]))
             rec = publish(rec, tag)
             library.insert(0, {k: v for k, v in rec.items() if k not in ('mp4', 'project')})
             cursor.setdefault('used', []).append(topic)

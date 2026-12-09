@@ -41,7 +41,9 @@ jobs:
 
       - name: Rules
         # every hard rule is broken on purpose here; a red run stops before a render
-        run: cd scene && python3 tests/test_rules.py
+        run: |
+          cd scene && python3 tests/test_rules.py
+          cd .. && python3 app/tests/test_tags.py
 
       - name: Motion clips
         # the clips the renderer uses are committed in studio/; library.lock records the
