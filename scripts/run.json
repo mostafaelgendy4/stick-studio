@@ -1,0 +1,20 @@
+{
+  "id": "who-finishes-the-run",
+  "title": "WHO FINISHES THE RUN?",
+  "contestants": ["COMFORT", "DISCIPLINE", "OBSESSION"],
+  "hud_unit": "KM",
+  "voice": "en-US-GuyNeural",
+  "rate": "+8%",
+  "quit_line": "NOT FOR ME.",
+  "quit_key": "NOT",
+  "arena": "A cold road at 4 AM, 42 km",
+  "beats": [
+    { "text": "Forty-two kilometres. Four in the morning.", "stage": 0 },
+    { "text": "For the first ten, nobody leads.", "stage": 1 },
+    { "text": "Then the rain starts.", "stage": 2 },
+    { "text": "Comfort goes back to bed. Not for me.", "stage": 3 },
+    { "text": "Discipline stops at thirty.", "stage": 4 },
+    { "text": "Obsession does not stop.", "stage": 5 },
+    { "text": "Forty-two kilometres. Every step, one more.", "stage": 6 }
+  ]
+}

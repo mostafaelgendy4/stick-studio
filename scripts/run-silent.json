@@ -1,0 +1,24 @@
+{
+  "id": "who-finishes-the-run-silent",
+  "title": "WHO FINISHES THE RUN?",
+  "contestants": ["COMFORT", "DISCIPLINE", "OBSESSION"],
+  "hud_unit": "KM",
+  "arena": "A cold road at 4 AM, 42 km",
+  "timeline": {
+    "rain": 8.6,
+    "comfort_quit": 12.6,
+    "discipline_stop": 17.4,
+    "obsession_red": 23.8,
+    "finish": 28.4,
+    "end": 32.5
+  },
+  "captions": [
+    { "at": 0.9, "text": "4:00 AM · 42 KM", "dur": 2.8 },
+    { "at": 4.3, "text": "NOBODY LEADS", "dur": 2.8 },
+    { "at": 8.8, "text": "THE RAIN STARTS", "dur": 2.6 },
+    { "at": 12.9, "text": "NOT FOR ME.", "key": "NOT", "dur": 3.0 },
+    { "at": 17.7, "text": "DISCIPLINE STOPS", "dur": 2.6 },
+    { "at": 23.9, "text": "OBSESSION DOES NOT", "key": "OBSESSION", "dur": 2.8 },
+    { "at": 28.8, "text": "EVERY STEP, ONE MORE", "dur": 3.2 }
+  ]
+}

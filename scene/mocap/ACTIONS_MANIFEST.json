@@ -1,0 +1,643 @@
+{
+ "manifest": "mocap stick-figure action bake",
+ "generated": "2026-12-09",
+ "dataset": {
+  "name": "CMU Graphics Lab Motion Capture Database",
+  "source": "http://mocap.cs.cmu.edu/",
+  "distribution_used": "https://github.com/una-dinosauria/cmu-mocap (BVH conversion by Bruce Hahne)",
+  "licence": "Free for research and commercial use. CMU places no restrictions on the use of the original dataset; Bruce Hahne places no additional restrictions on this BVH conversion.",
+  "licence_quote": [
+   "READMEFIRST v1.1, last update June 26, 2010 by B. Hahne",
+   "in ASF/AMC format. This BVH conversion release was created by Bruce",
+   "Hahne, a hobbyist animator, in the interest of making the data more",
+   "subjects, and was presumably captured over multiple days or weeks with",
+   "CMU places no restrictions on the use of the original dataset, and I",
+   "(Bruce) place no additional restrictions on the use of this particular",
+   "Use this data! This data is free for use in research and commercial",
+   "To contact the creator of this BVH conversion release: hahne@io.com"
+  ],
+  "licence_file": "https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/master/READMEFIRST.txt",
+  "index_file": "https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/master/cmu-mocap-index-text.txt",
+  "per_file_url": "https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/master/data/<SSS>/<trial>.bvh, e.g. data/081/81_06.bvh"
+ },
+ "format": {
+  "fps": 30,
+  "figure_height_m": 1.8322,
+  "fields_per_frame": [
+   "t",
+   "lean",
+   "head",
+   "hipY",
+   "lift",
+   "dx",
+   "tN",
+   "kN",
+   "fN",
+   "tF",
+   "kF",
+   "fF",
+   "aN",
+   "eN",
+   "aF",
+   "eF",
+   "hN",
+   "hF",
+   "wN",
+   "wF",
+   "ground",
+   "head_median (top level, per clip)",
+   "hvN, hvF, hand_valid (per frame, per hand validity of the hand data)"
+  ],
+  "conventions": {
+   "angles": "degrees; segments 0 = pointing straight down, + = forward",
+   "hN/hF": "hand segment wrist to index-finger tip, near/far arm, same convention as every other segment (0 = straight down, + = forward)",
+   "wN/wF": "same measured wrist to thumb tip (divergence check)",
+   "wrap": "angles wrapped to +/-180; interpolate shortest path",
+   "head": "stored head = (measured head direction) - head_median - 0.4*lean, in degrees, 0 = head pointing straight up, + = forward. Recover the absolute head direction with: head_absolute = head + 0.4*lean + head_median. head_median is the per-clip median head direction the values were measured against; it is recorded per action below and in each file as \"head_median\".",
+   "hand_valid": "per frame, per hand: hvN (near), hvF (far), and hand_valid = hvN and hvF. true when every segment the hand data is read from - the index segment (hN/hF), the thumb segment (wN/wF) and the forearm (eN/eF) - lies within 60 degrees of the view plane for that hand, measured as projected bone length / true bone length >= 0.5. false when any of them is further out of plane, because a bone pointing at the camera projects to a direction that is not the direction the bone points, and its projected angle becomes hypersensitive to motion the camera cannot see. hN/hF/wN/wF are still the measurement on every frame, valid or not: the flag gates use, it does not edit the data. null where the source has no hand joints (get_up). Threshold evidence, measured across all fourteen clips with hand data: frame-to-frame change in the hand angle has median 0.8 deg / p90 4.4 deg where the ratio is >= 0.5, and median 7.5 deg / p90 60.5 deg where it is below 0.5. Every large flip (66.3 deg at wave frame 23, 175.0 deg at fall_down frame 30) sits at a ratio below 0.35. 0.5 is where the projected angle loses half the bone to the camera axis and its sensitivity to out-of-plane motion passes 2x; a tighter gate does not separate the data better, since real fast motion above 0.7 also produces 30 deg steps."
+  },
+  "note_validator": "each file carries a \"validator\" block: hard_failures (bone length, ground penetration, off-screen, impossible head position) and diagnostics (a joint outside its rig range, pose is real)."
+ },
+ "validator": {
+  "H": 440,
+  "GROUND": 1290,
+  "ANCHOR": 540,
+  "W": 1080,
+  "LW": 13,
+  "chest_r": 7.5075,
+  "upper_arm": [
+   -85,
+   190
+  ],
+  "knee_flex": [
+   2,
+   150
+  ],
+  "elbow": [
+   0,
+   150
+  ],
+  "thigh": [
+   -45,
+   175
+  ],
+  "lean": [
+   -95,
+   45
+  ],
+  "head": [
+   -30,
+   45
+  ],
+  "note": "nothing clamped; out-of-range frames reported with index and value"
+ },
+ "actions": [
+  {
+   "action": "idle",
+   "clip": "111_28",
+   "description": "standing still",
+   "window": [
+    7.0,
+    10.0
+   ],
+   "frames": 91,
+   "dur": 3.0333,
+   "fps": 30,
+   "loop": true,
+   "event": "no contact event: standing loop, feet planted throughout",
+   "contacts": [
+    [
+     0,
+     "step"
+    ]
+   ],
+   "violations": 182,
+   "by_rule": {
+    "kneeFlexF": 91,
+    "kneeInteriorF": 91
+   },
+   "head_median": -6.4534,
+   "hard_failures": 0,
+   "diagnostics": 182,
+   "hand_valid_false_frames": {
+    "near": 0,
+    "far": 0
+   }
+  },
+  {
+   "action": "sit_down",
+   "clip": "143_18",
+   "description": "sit down and stand up",
+   "window": [
+    0.5,
+    2.5
+   ],
+   "frames": 61,
+   "dur": 2.0333,
+   "fps": 30,
+   "loop": false,
+   "event": "frame 47 (t=1.57): hips reach the seat, weight leaves the feet",
+   "contacts": [
+    [
+     0.733,
+     "step"
+    ],
+    [
+     1.233,
+     "step"
+    ]
+   ],
+   "violations": 0,
+   "by_rule": {},
+   "head_median": 35.019,
+   "hard_failures": 0,
+   "diagnostics": 0,
+   "hand_valid_false_frames": {
+    "near": 0,
+    "far": 0
+   }
+  },
+  {
+   "action": "stand_up",
+   "clip": "143_18",
+   "description": "sit down and stand up",
+   "window": [
+    2.4,
+    3.8
+   ],
+   "frames": 43,
+   "dur": 1.4333,
+   "fps": 30,
+   "loop": false,
+   "event": "frame 3 (t=0.10): hips leave the seat, weight transfers onto the feet",
+   "contacts": [
+    [
+     0.0,
+     "step"
+    ],
+    [
+     1.367,
+     "step"
+    ]
+   ],
+   "violations": 5,
+   "by_rule": {
+    "lean": 5
+   },
+   "head_median": 36.1477,
+   "hard_failures": 0,
+   "diagnostics": 5,
+   "hand_valid_false_frames": {
+    "near": 0,
+    "far": 0
+   }
+  },
+  {
+   "action": "grab",
+   "clip": "111_17",
+   "description": "pick up",
+   "window": [
+    0.8,
+    2.4
+   ],
+   "frames": 49,
+   "dur": 1.6333,
+   "fps": 30,
+   "loop": false,
+   "event": "frame 27 (t=0.90): hand closes on the object at the low point (hand 0.38 m)",
+   "contacts": [
+    [
+     0.4,
+     "step"
+    ]
+   ],
+   "violations": 80,
+   "by_rule": {
+    "lean": 49,
+    "head": 31
+   },
+   "head_median": 49.2758,
+   "hard_failures": 0,
+   "diagnostics": 80,
+   "hand_valid_false_frames": {
+    "near": 0,
+    "far": 0
+   }
+  },
+  {
+   "action": "lift_carry",
+   "clip": "111_36",
+   "description": "walk and carry",
+   "window": [
+    6.5,
+    9.5
+   ],
+   "frames": 91,
+   "dur": 3.0333,
+   "fps": 30,
+   "loop": false,
+   "event": "no lift event in this clip: the load is already held from frame 0 (hands 1.19-1.26 m throughout); the lift itself is the grab clip",
+   "contacts": [
+    [
+     0.0,
+     "step"
+    ]
+   ],
+   "violations": 3,
+   "by_rule": {
+    "elbowFlexF": 3
+   },
+   "head_median": -10.2081,
+   "hard_failures": 0,
+   "diagnostics": 3,
+   "hand_valid_false_frames": {
+    "near": 24,
+    "far": 26
+   }
+  },
+  {
+   "action": "push",
+   "clip": "81_06",
+   "description": "81_06 push heavy box",
+   "window": [
+    1.0,
+    4.0
+   ],
+   "frames": 91,
+   "dur": 3.0333,
+   "fps": 30,
+   "loop": false,
+   "event": "frame 13 (t=0.43): hands take contact with the object, body starts loading into it",
+   "contacts": [
+    [
+     1.8,
+     "step"
+    ]
+   ],
+   "violations": 179,
+   "by_rule": {
+    "head": 91,
+    "lean": 88
+   },
+   "head_median": 47.5714,
+   "hard_failures": 0,
+   "diagnostics": 179,
+   "hand_valid_false_frames": {
+    "near": 0,
+    "far": 0
+   }
+  },
+  {
+   "action": "pull",
+   "clip": "81_07",
+   "description": "81_07 pull heavy object",
+   "window": [
+    1.0,
+    4.0
+   ],
+   "frames": 91,
+   "dur": 3.0333,
+   "fps": 30,
+   "loop": false,
+   "event": "frame 36 (t=1.20): hands take the load, body leans back against it",
+   "contacts": [
+    [
+     0.633,
+     "step"
+    ]
+   ],
+   "violations": 220,
+   "by_rule": {
+    "elbowFlexF": 56,
+    "lean": 91,
+    "head": 73
+   },
+   "head_median": 46.4607,
+   "hard_failures": 0,
+   "diagnostics": 220,
+   "hand_valid_false_frames": {
+    "near": 0,
+    "far": 0
+   }
+  },
+  {
+   "action": "open_door",
+   "clip": "62_19",
+   "description": "62_19 opening a box",
+   "window": [
+    1.6,
+    3.8
+   ],
+   "frames": 67,
+   "dur": 2.2333,
+   "fps": 30,
+   "loop": false,
+   "event": "frame 0 (t=0.00): hand reaches the handle line and takes hold; the pull follows",
+   "contacts": [
+    [
+     0.1,
+     "step"
+    ]
+   ],
+   "violations": 13,
+   "by_rule": {
+    "elbowFlexN": 9,
+    "lean": 4
+   },
+   "head_median": 9.1029,
+   "hard_failures": 0,
+   "diagnostics": 13,
+   "hand_valid_false_frames": {
+    "near": 0,
+    "far": 5
+   }
+  },
+  {
+   "action": "wave",
+   "clip": "14_25",
+   "description": "14_24/14_25/14_26 direct traffic, wave, point (clip 14_25, raised-arm window)",
+   "window": [
+    3.7,
+    6.1
+   ],
+   "frames": 73,
+   "dur": 2.4333,
+   "fps": 30,
+   "loop": true,
+   "event": "frame 28 (t=0.93): hand at the top of the wave, ready to swing",
+   "contacts": [
+    [
+     1.133,
+     "step"
+    ]
+   ],
+   "violations": 0,
+   "by_rule": {},
+   "replaces": "143_25",
+   "head_median": -6.1458,
+   "hard_failures": 0,
+   "diagnostics": 0,
+   "hand_valid_false_frames": {
+    "near": 9,
+    "far": 0
+   }
+  },
+  {
+   "action": "point",
+   "clip": "14_24",
+   "description": "14_24 direct traffic, wave, point",
+   "window": [
+    22.3,
+    24.3
+   ],
+   "frames": 61,
+   "dur": 2.0333,
+   "fps": 30,
+   "loop": false,
+   "event": "frame 14 (t=0.47): arm reaches full extension, the point holds",
+   "contacts": [
+    [
+     0.3,
+     "step"
+    ],
+    [
+     1.667,
+     "step"
+    ]
+   ],
+   "violations": 0,
+   "by_rule": {},
+   "head_median": -6.5343,
+   "hard_failures": 0,
+   "diagnostics": 0,
+   "hand_valid_false_frames": {
+    "near": 0,
+    "far": 15
+   }
+  },
+  {
+   "action": "fall_down",
+   "clip": "90_18",
+   "description": "90_18 RugPullFall",
+   "window": [
+    0.0,
+    1.8
+   ],
+   "frames": 55,
+   "dur": 1.8333,
+   "fps": 30,
+   "loop": false,
+   "event": "frame 33 (t=1.10): body hits the ground, vertical motion stops",
+   "contacts": [
+    [
+     1.433,
+     "step"
+    ],
+    [
+     1.6,
+     "step"
+    ]
+   ],
+   "violations": 75,
+   "by_rule": {
+    "kneeFlexN": 25,
+    "kneeInteriorN": 25,
+    "head": 18,
+    "elbowFlexF": 7
+   },
+   "replaces": "90_16",
+   "head_median": -17.9665,
+   "hard_failures": 0,
+   "diagnostics": 75,
+   "hand_valid_false_frames": {
+    "near": 9,
+    "far": 0
+   }
+  },
+  {
+   "action": "get_up",
+   "clip": "ACCAD Male2_A10_LieToCrouch + Male2_B25_CrouchToWalk",
+   "description": "lie to crouch, then crouch to walk, spliced",
+   "window": [
+    [
+     20,
+     77
+    ],
+    [
+     0,
+     47
+    ]
+   ],
+   "frames": 101,
+   "dur": 3.3667,
+   "fps": 30,
+   "loop": false,
+   "event": "frame 16 (t=0.53): hips leave the ground, hands take the weight",
+   "contacts": [],
+   "violations": 221,
+   "by_rule": {
+    "elbowFlexN": 13,
+    "elbowFlexF": 26,
+    "thighN": 26,
+    "thighF": 30,
+    "upperArmN": 19,
+    "upperArmF": 23,
+    "lean": 80,
+    "head": 4
+   },
+   "source": "ACCAD Open Motion Project (CC BY 3.0)",
+   "replaces": "140_01 Get Up Face Down",
+   "fields_absent": [
+    "hN",
+    "hF",
+    "wN",
+    "wF"
+   ],
+   "head_median": 68.0378,
+   "hard_failures": 0,
+   "diagnostics": 221,
+   "hand_valid_false_frames": {
+    "near": null,
+    "far": null
+   }
+  },
+  {
+   "action": "turn",
+   "clip": "16_17",
+   "description": "16_17 walk, 90-degree left turn",
+   "window": [
+    1.6,
+    3.0
+   ],
+   "frames": 43,
+   "dur": 1.4333,
+   "fps": 30,
+   "loop": false,
+   "event": "one-shot: the yaw turn cannot be shown in a side view; what survives is the weight shift and the step",
+   "contacts": [
+    [
+     0.667,
+     "step"
+    ]
+   ],
+   "violations": 2,
+   "by_rule": {
+    "kneeFlexN": 1,
+    "kneeInteriorN": 1
+   },
+   "head_median": -1.7797,
+   "hard_failures": 0,
+   "diagnostics": 2,
+   "hand_valid_false_frames": {
+    "near": 0,
+    "far": 0
+   }
+  },
+  {
+   "action": "walk",
+   "clip": "07_01",
+   "description": "07_01 walk",
+   "window": "one gait cycle from the first left-foot strike",
+   "frames": 32,
+   "dur": 1.0667,
+   "fps": 30,
+   "loop": true,
+   "event": "loop: 32 frames, 2 steps",
+   "contacts": [
+    [
+     0.0,
+     "step"
+    ],
+    [
+     0.5667,
+     "step"
+    ]
+   ],
+   "violations": 18,
+   "by_rule": {
+    "kneeFlexN": 4,
+    "kneeInteriorN": 4,
+    "kneeFlexF": 5,
+    "kneeInteriorF": 5
+   },
+   "replaces": "the earlier walk/run bake, source window not recorded",
+   "head_median": -9.3427,
+   "hard_failures": 0,
+   "diagnostics": 18,
+   "hand_valid_false_frames": {
+    "near": 0,
+    "far": 0
+   }
+  },
+  {
+   "action": "run",
+   "clip": "16_35",
+   "description": "16_35 run/jog",
+   "window": "one gait cycle from the first left-foot strike",
+   "frames": 24,
+   "dur": 0.8,
+   "fps": 30,
+   "loop": true,
+   "event": "loop: 24 frames, 2 steps",
+   "contacts": [
+    [
+     0.0,
+     "step"
+    ],
+    [
+     0.4,
+     "step"
+    ]
+   ],
+   "violations": 0,
+   "by_rule": {},
+   "replaces": "the earlier walk/run bake, source window not recorded",
+   "head_median": -4.55,
+   "hard_failures": 0,
+   "diagnostics": 0,
+   "hand_valid_false_frames": {
+    "near": 0,
+    "far": 0
+   }
+  }
+ ],
+ "revisions": [
+  {
+   "date": "2026-12-09",
+   "change": "wave re-baked from 143_25 to 14_25 (raised-arm in-plane ratio 0.53 -> 0.80); fall_down re-baked from 90_16 to 90_18 RugPullFall (arm ratio 0.61 -> 0.85, leg ratio 0.84 -> 0.95). All other fields and conventions unchanged."
+  },
+  {
+   "date": "2026-12-09",
+   "change": "get_up re-baked from CMU 140_01 to ACCAD Male2 LieToCrouch+CrouchToWalk (in-plane leg ratio 0.62 -> 0.83/0.97). Spliced at the crouch, hip-aligned, 5-frame crossfade. Hand fields hN/hF/wN/wF are null: that skeleton has no finger joints. CC BY 3.0 attribution string added."
+  },
+  {
+   "date": "2026-12-09",
+   "change": "walk re-baked from 07_01 and run from 16_35, one gait cycle each, so both carry the hN/hF/wN/wF hand fields like the other thirteen. Frames, duration and violations changed; see the entries."
+  },
+  {
+   "date": "2026-12-09",
+   "change": "head_median added per action and the recovery formula written into the conventions block. Hand fields hN/hF/wN/wF corrected: they had been measured in the y-down source frame, 180 degrees from the segment convention used by every other field. Divergence statistics are unaffected (the offset cancels in a difference). All fifteen files re-baked through the staging guard and promoted; each now carries head_median and a validator block."
+  },
+  {
+   "date": "2026-12-09",
+   "change": "Per-frame hand validity added: hvN, hvF and hand_valid on every frame, plus a hand_validity block per file (threshold, segments, invalid frame counts, minimum ratios per segment). Threshold 0.5 on projected/true bone length for the index, thumb and forearm segments of each hand. Frame data is otherwise unchanged."
+  }
+ ],
+ "sources": [
+  {
+   "name": "CMU Graphics Lab Motion Capture Database",
+   "licence": "free for research and commercial use, no restrictions on the original dataset (BVH conversion by Bruce Hahne)",
+   "url": "https://github.com/una-dinosauria/cmu-mocap"
+  },
+  {
+   "name": "Open Motion Project, ACCAD / The Ohio State University",
+   "licence": "Creative Commons Attribution 3.0 Unported (CC BY 3.0): commercial use allowed, attribution required",
+   "attribution_string": "Motion data: Open Motion Project, Advanced Computing Center for the Arts and Design, The Ohio State University (CC BY 3.0)",
+   "url": "https://accad.osu.edu/research/motion-lab/mocap-system-and-data",
+   "files": "Male2_bvh.zip (149 clips), Male1_bvh.zip (69), Female1_bvh.zip (81)",
+   "used_for": [
+    "get_up: Male2_A10_LieToCrouch frames 20-77 + Male2_B25_CrouchToWalk frames 0-47, hip-aligned, 5-frame crossfade at the join"
+   ]
+  }
+ ]
+}

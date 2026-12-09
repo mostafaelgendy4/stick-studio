@@ -1,0 +1,80 @@
+# The daily run. Nothing here waits for a person: it takes the next topic from the
+# queue, builds the video, publishes both downloads as release assets and rewrites
+# the library page. A missed day is not a skipped day - the cursor only moves when a
+# video has been published.
+name: daily
+on:
+  schedule:
+    - cron: '0 6 * * *'          # 06:00 UTC, 08:00 Cairo
+  repository_dispatch:
+    types: [generate]            # the site's one button
+  workflow_dispatch:
+    inputs:
+      topic:                     # optional: force one topic, for a pipeline test
+        description: 'one topic to force (testing only)'
+        required: false
+
+permissions:
+  contents: write
+
+jobs:
+  produce:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install pillow numpy
+          ffmpeg -version | head -1
+
+      - name: Rules
+        # every hard rule is broken on purpose here; a red run stops before a render
+        run: cd scene && python3 tests/test_rules.py
+
+      - name: Motion clips
+        # the clips the renderer uses are committed in studio/; library.lock records the
+        # sha256 of the two upstream archives they were cut from, fetched by hand once
+        run: |
+          test -s scene/mocap/ACTIONS_MANIFEST.json
+          test "$(ls studio/mocap_*.json | wc -l)" -ge 1
+      - name: Produce from the queue
+        id: run
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [ -n "${{ inputs.topic }}" ]; then
+            python app/daily.py --count 1 --topic "${{ inputs.topic }}"
+          else
+            python app/daily.py
+          fi
+
+      - name: Commit the cursor and the library index
+        run: |
+          git config user.name  'instinct-bot'
+          git config user.email 'instinct-bot@users.noreply.github.com'
+          git add -A state/ docs/
+          git diff --quiet --cached || git commit -m "daily: $(date -u +%F)"
+          git push
+
+      - name: Pages
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs
+  deploy:
+    needs: produce
+    runs-on: ubuntu-latest
+    permissions: { pages: write, id-token: write }
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

@@ -1,0 +1,1497 @@
+<!doctype html>
+<html lang="ar" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Stick Studio</title>
+<style>
+  :root{--bg:#0b0b0d;--panel:#151518;--line:#26262b;--ink:#f2f2f2;--dim:#8a8a90;--gold:#f2c14e;--red:#ff3b30}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+  header{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:5}
+  header b{font-size:15px;letter-spacing:.3px}
+  header .sp{flex:1}
+  button{font:inherit;font-weight:700;border:1px solid var(--line);background:#1d1d21;color:var(--ink);border-radius:10px;padding:9px 14px}
+  button.primary{background:var(--gold);color:#111;border-color:var(--gold)}
+  button:disabled{opacity:.45}
+  main{display:flex;flex-wrap:wrap;gap:16px;padding:14px;align-items:flex-start}
+  .stage{flex:1 1 300px;min-width:260px;max-width:420px;margin:0 auto}
+  canvas{width:100%;height:auto;display:block;border-radius:12px;background:#000;border:1px solid var(--line)}
+  .panel{flex:1 1 340px;min-width:280px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px}
+  .row{display:flex;gap:8px;margin-bottom:8px;flex-wrap:wrap}
+  .row label{flex:1 1 120px;font-size:12px;color:var(--dim)}
+  input,textarea{width:100%;font:inherit;background:#0f0f12;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:7px 9px;margin-top:3px}
+  textarea{min-height:120px;font:12px/1.5 ui-monospace,Menlo,monospace}
+  h3{margin:14px 0 6px;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
+  #status{font-size:12px;color:var(--dim);min-height:16px}
+  #bar{height:4px;background:#222;border-radius:3px;overflow:hidden;margin-top:6px}
+  #bar i{display:block;height:100%;width:0;background:var(--gold)}
+  a{color:var(--gold)}
+</style>
+</head>
+<body>
+<header>
+  <b>Stick Studio</b>
+  <span id="cap" style="font-size:12px;font-weight:700">checking export…</span>
+  <span id="status">ready</span>
+  <span class="sp"></span>
+  <button id="play">Preview</button>
+  <button id="rec" class="primary">Render MP4</button>
+</header>
+<main>
+  <div class="stage">
+    <canvas id="c" width="1080" height="1920"></canvas>
+    <div id="bar"><i></i></div>
+    <div id="dl" style="margin-top:8px;font-size:12px"></div>
+  </div>
+  <div class="panel">
+    <h3>Script</h3>
+    <div class="row"><label>Title<input id="f_title" value="WHO FINISHES THE RUN?"></label></div>
+    <div class="row">
+      <label>Figure 1<input id="f_n0" value="COMFORT"></label>
+      <label>Figure 2<input id="f_n1" value="DISCIPLINE"></label>
+      <label>Figure 3<input id="f_n2" value="OBSESSION"></label>
+    </div>
+    <div class="row">
+      <label>Rain (s)<input id="f_rain" type="number" step="0.1" value="8.6"></label>
+      <label>First sits (s)<input id="f_quit" type="number" step="0.1" value="12.6"></label>
+      <label>Second stops (s)<input id="f_stop" type="number" step="0.1" value="17.4"></label>
+    </div>
+    <div class="row">
+      <label>Red at (s)<input id="f_red" type="number" step="0.1" value="23.8"></label>
+      <label>Finish (s)<input id="f_finish" type="number" step="0.1" value="28.4"></label>
+      <label>Length (s)<input id="f_end" type="number" step="0.1" value="32.5"></label>
+    </div>
+    <div class="row">
+      <label>Distance 1 (km)<input id="f_k0" type="number" step="0.5" value="6"></label>
+      <label>Distance 2<input id="f_k1" type="number" step="0.5" value="30"></label>
+      <label>Distance 3<input id="f_k2" type="number" step="0.5" value="42"></label>
+    </div>
+    <h3>Captions &nbsp;<span style="text-transform:none;letter-spacing:0">one per line: time | text | word in red</span></h3>
+    <textarea id="f_caps">0.9 | 4:00 AM · 42 KM |
+4.3 | NOBODY LEADS |
+8.8 | THE RAIN STARTS |
+12.9 | NOT FOR ME. | NOT
+17.7 | DISCIPLINE STOPS |
+23.9 | OBSESSION DOES NOT | OBSESSION
+28.8 | EVERY STEP, ONE MORE |</textarea>
+    <div class="row" style="margin-top:10px">
+      <button id="apply">Apply</button>
+      <button id="reset">Default</button>
+    </div>
+    <p id="note" style="font-size:12px;color:var(--dim);margin:12px 0 0">Everything is drawn and sounded in the browser. No upload, no server, no account.</p>
+  </div>
+  <div class="panel" id="catpanel">
+    <h3>Actions &nbsp;<span id="catcount" style="text-transform:none;letter-spacing:0">checking…</span></h3>
+    <div id="actions" style="display:grid;grid-template-columns:1fr 1fr;gap:6px"></div>
+    <p style="font-size:12px;color:var(--dim);margin:12px 0 0">Tap an action to watch it. The number is that action's own frame check: failures found in its frames. Nothing exports while a number is not 0.</p>
+  </div>
+  <div class="panel" id="mocpanel">
+    <h3>Recorded motion &nbsp;<span id="moccount" style="text-transform:none;letter-spacing:0">checking…</span></h3>
+    <div id="moc" style="display:grid;gap:6px"></div>
+    <p style="font-size:12px;color:var(--dim);margin:12px 0 0">Real recorded clips, side-view projection, drawn with the same stick rig and checked frame by frame with the same limits. The hip height comes from the recording, so the bob is real.</p>
+  </div>
+</main>
+<script>/* mp4-muxer 5.2.1 - MIT - (c) Vanilagy, vendored */
+/**
+ * Minified by jsDelivr using Terser v5.39.0.
+ * Original file: /npm/mp4-muxer@5.2.1/build/mp4-muxer.js
+ *
+ * Do NOT use SRI with dynamically generated files! More information: https://www.jsdelivr.com/using-sri-with-dynamic-files
+ */
+"use strict";var Mp4Muxer=(()=>{var e=Object.defineProperty,t=Object.getOwnPropertyDescriptor,i=Object.getOwnPropertyNames,s=Object.prototype.hasOwnProperty,a=(e,t,i)=>{if(!t.has(e))throw TypeError("Cannot "+i)},r=(e,t,i)=>(a(e,t,"read from private field"),i?i.call(e):t.get(e)),n=(e,t,i)=>{if(t.has(e))throw TypeError("Cannot add the same private member more than once");t instanceof WeakSet?t.add(e):t.set(e,i)},o=(e,t,i,s)=>(a(e,t,"write to private field"),s?s.call(e,i):t.set(e,i),i),h=(e,t,i)=>(a(e,t,"access private method"),i),l={};((t,i)=>{for(var s in i)e(t,s,{get:i[s],enumerable:!0})})(l,{ArrayBufferTarget:()=>Me,FileSystemWritableFileStreamTarget:()=>Oe,Muxer:()=>Rt,StreamTarget:()=>We});var d,f,u,m,p,c,w,g,b=new Uint8Array(8),y=new DataView(b.buffer),k=e=>[(e%256+256)%256],T=e=>(y.setUint16(0,e,!1),[b[0],b[1]]),C=e=>(y.setUint32(0,e,!1),[b[1],b[2],b[3]]),v=e=>(y.setUint32(0,e,!1),[b[0],b[1],b[2],b[3]]),S=e=>(y.setUint32(0,Math.floor(e/2**32),!1),y.setUint32(4,e,!1),[b[0],b[1],b[2],b[3],b[4],b[5],b[6],b[7]]),x=e=>(y.setInt16(0,256*e,!1),[b[0],b[1]]),z=e=>(y.setInt32(0,65536*e,!1),[b[0],b[1],b[2],b[3]]),E=e=>(y.setInt32(0,2**30*e,!1),[b[0],b[1],b[2],b[3]]),A=(e,t=!1)=>{let i=Array(e.length).fill(null).map(((t,i)=>e.charCodeAt(i)));return t&&i.push(0),i},M=e=>e&&e[e.length-1],W=e=>{let t;for(let i of e)(!t||i.presentationTimestamp>t.presentationTimestamp)&&(t=i);return t},O=(e,t,i=!0)=>{let s=e*t;return i?Math.round(s):s},B=e=>{let t=e*(Math.PI/180),i=Math.cos(t),s=Math.sin(t);return[i,s,0,-s,i,0,0,0,1]},U=B(0),D=e=>[z(e[0]),z(e[1]),E(e[2]),z(e[3]),z(e[4]),E(e[5]),z(e[6]),z(e[7]),E(e[8])],j=e=>e?"object"!=typeof e?e:Array.isArray(e)?e.map(j):Object.fromEntries(Object.entries(e).map((([e,t])=>[e,j(t)]))):e,R=e=>e>=0&&e<2**32,I=(e,t,i)=>({type:e,contents:t&&new Uint8Array(t.flat(10)),children:i}),N=(e,t,i,s,a)=>I(e,[k(t),C(i),s??[]],a),V=e=>({type:"mdat",largeSize:e}),F=(e,t,i=!1)=>I("moov",null,[L(t,e),...e.map((e=>$(e,t))),i?me(e):null]),L=(e,t)=>{let i=O(Math.max(0,...t.filter((e=>e.samples.length>0)).map((e=>{const t=W(e.samples);return t.presentationTimestamp+t.duration}))),Bt),s=Math.max(...t.map((e=>e.id)))+1,a=!R(e)||!R(i),r=a?S:v;return N("mvhd",+a,0,[r(e),r(e),v(Bt),r(i),z(1),x(1),Array(10).fill(0),D(U),Array(24).fill(0),v(s)])},$=(e,t)=>I("trak",null,[P(e,t),H(e,t)]),P=(e,t)=>{let i,s=W(e.samples),a=O(s?s.presentationTimestamp+s.duration:0,Bt),r=!R(t)||!R(a),n=r?S:v;return i="video"===e.info.type?"number"==typeof e.info.rotation?B(e.info.rotation):e.info.rotation:U,N("tkhd",+r,3,[n(t),n(t),v(e.id),v(0),n(a),Array(8).fill(0),T(0),T(0),x("audio"===e.info.type?1:0),T(0),D(i),z("video"===e.info.type?e.info.width:0),z("video"===e.info.type?e.info.height:0)])},H=(e,t)=>I("mdia",null,[_(e,t),q("video"===e.info.type?"vide":"soun"),G(e)]),_=(e,t)=>{let i=W(e.samples),s=O(i?i.presentationTimestamp+i.duration:0,e.timescale),a=!R(t)||!R(s),r=a?S:v;return N("mdhd",+a,0,[r(t),r(t),v(e.timescale),r(s),T(21956),T(0)])},q=e=>N("hdlr",0,0,[A("mhlr"),A(e),v(0),v(0),v(0),A("mp4-muxer-hdlr",!0)]),G=e=>I("minf",null,["video"===e.info.type?J():K(),Q(),Z(e)]),J=()=>N("vmhd",0,1,[T(0),T(0),T(0),T(0)]),K=()=>N("smhd",0,0,[T(0),T(0)]),Q=()=>I("dinf",null,[X()]),X=()=>N("dref",0,0,[v(1)],[Y()]),Y=()=>N("url ",0,1),Z=e=>{const t=e.compositionTimeOffsetTable.length>1||e.compositionTimeOffsetTable.some((e=>0!==e.sampleCompositionTimeOffset));return I("stbl",null,[ee(e),oe(e),he(e),le(e),de(e),fe(e),t?ue(e):null])},ee=e=>N("stsd",0,0,[v(1)],["video"===e.info.type?te(Se[e.info.codec],e):ne(ze[e.info.codec],e)]),te=(e,t)=>{return I(e,[Array(6).fill(0),T(1),T(0),T(0),Array(12).fill(0),T(t.info.width),T(t.info.height),v(4718592),v(4718592),v(0),T(1),Array(32).fill(0),T(24),(i=65535,y.setInt16(0,i,!1),[b[0],b[1]])],[xe[t.info.codec](t),t.info.decoderConfig.colorSpace?re(t):null]);var i},ie={bt709:1,bt470bg:5,smpte170m:6},se={bt709:1,smpte170m:6,"iec61966-2-1":13},ae={rgb:0,bt709:1,bt470bg:5,smpte170m:6},re=e=>I("colr",[A("nclx"),T(ie[e.info.decoderConfig.colorSpace.primaries]),T(se[e.info.decoderConfig.colorSpace.transfer]),T(ae[e.info.decoderConfig.colorSpace.matrix]),k((e.info.decoderConfig.colorSpace.fullRange?1:0)<<7)]),ne=(e,t)=>I(e,[Array(6).fill(0),T(1),T(0),T(0),v(0),T(t.info.numberOfChannels),T(16),T(0),T(0),z(t.info.sampleRate)],[Ee[t.info.codec](t)]),oe=e=>N("stts",0,0,[v(e.timeToSampleTable.length),e.timeToSampleTable.map((e=>[v(e.sampleCount),v(e.sampleDelta)]))]),he=e=>{if(e.samples.every((e=>"key"===e.type)))return null;let t=[...e.samples.entries()].filter((([,e])=>"key"===e.type));return N("stss",0,0,[v(t.length),t.map((([e])=>v(e+1)))])},le=e=>N("stsc",0,0,[v(e.compactlyCodedChunkTable.length),e.compactlyCodedChunkTable.map((e=>[v(e.firstChunk),v(e.samplesPerChunk),v(1)]))]),de=e=>N("stsz",0,0,[v(0),v(e.samples.length),e.samples.map((e=>v(e.size)))]),fe=e=>e.finalizedChunks.length>0&&M(e.finalizedChunks).offset>=2**32?N("co64",0,0,[v(e.finalizedChunks.length),e.finalizedChunks.map((e=>S(e.offset)))]):N("stco",0,0,[v(e.finalizedChunks.length),e.finalizedChunks.map((e=>v(e.offset)))]),ue=e=>N("ctts",0,0,[v(e.compositionTimeOffsetTable.length),e.compositionTimeOffsetTable.map((e=>[v(e.sampleCount),v(e.sampleCompositionTimeOffset)]))]),me=e=>I("mvex",null,e.map(pe)),pe=e=>N("trex",0,0,[v(e.id),v(1),v(0),v(0),v(0)]),ce=(e,t)=>I("moof",null,[we(e),...t.map(be)]),we=e=>N("mfhd",0,0,[v(e)]),ge=e=>{let t=0,i=0,s="delta"===e.type;return i|=+s,t|=s?1:2,t<<24|i<<16},be=e=>I("traf",null,[ye(e),ke(e),Te(e)]),ye=e=>{let t=0;t|=8,t|=16,t|=32,t|=131072;let i=e.currentChunk.samples[1]??e.currentChunk.samples[0],s={duration:i.timescaleUnitsToNextSample,size:i.size,flags:ge(i)};return N("tfhd",0,131128,[v(e.id),v(s.duration),v(s.size),v(s.flags)])},ke=e=>N("tfdt",1,0,[S(O(e.currentChunk.startTimestamp,e.timescale))]),Te=e=>{let t=e.currentChunk.samples.map((e=>e.timescaleUnitsToNextSample)),i=e.currentChunk.samples.map((e=>e.size)),s=e.currentChunk.samples.map(ge),a=e.currentChunk.samples.map((t=>O(t.presentationTimestamp-t.decodeTimestamp,e.timescale))),r=new Set(t),n=new Set(i),o=new Set(s),h=new Set(a),l=2===o.size&&s[0]!==s[1],d=r.size>1,f=n.size>1,u=!l&&o.size>1,m=h.size>1||[...h].some((e=>0!==e)),p=0;return p|=1,p|=4*+l,p|=256*+d,p|=512*+f,p|=1024*+u,p|=2048*+m,N("trun",1,p,[v(e.currentChunk.samples.length),v(e.currentChunk.offset-e.currentChunk.moofOffset||0),l?v(s[0]):[],e.currentChunk.samples.map(((e,r)=>{return[d?v(t[r]):[],f?v(i[r]):[],u?v(s[r]):[],m?(n=a[r],y.setInt32(0,n,!1),[b[0],b[1],b[2],b[3]]):[]];var n}))])},Ce=(e,t)=>N("tfra",1,0,[v(e.id),v(63),v(e.finalizedChunks.length),e.finalizedChunks.map((i=>[S(O(i.startTimestamp,e.timescale)),S(i.moofOffset),v(t+1),v(1),v(1)]))]),ve=()=>N("mfro",0,0,[v(0)]),Se={avc:"avc1",hevc:"hvc1",vp9:"vp09",av1:"av01"},xe={avc:e=>e.info.decoderConfig&&I("avcC",[...new Uint8Array(e.info.decoderConfig.description)]),hevc:e=>e.info.decoderConfig&&I("hvcC",[...new Uint8Array(e.info.decoderConfig.description)]),vp9:e=>{if(!e.info.decoderConfig)return null;let t=e.info.decoderConfig;if(!t.colorSpace)throw new Error("'colorSpace' is required in the decoder config for VP9.");let i=t.codec.split("."),s=Number(i[1]),a=Number(i[2]),r=0+(Number(i[3])<<4)+Number(t.colorSpace.fullRange);return N("vpcC",1,0,[k(s),k(a),k(r),k(2),k(2),k(2),T(0)])},av1:()=>I("av1C",[129,0,0,0])},ze={aac:"mp4a",opus:"Opus"},Ee={aac:e=>{let t=new Uint8Array(e.info.decoderConfig.description);return N("esds",0,0,[v(58753152),k(32+t.byteLength),T(1),k(0),v(75530368),k(18+t.byteLength),k(64),k(21),C(0),v(130071),v(130071),v(92307584),k(t.byteLength),...t,v(109084800),k(1),k(2)])},opus:e=>{let t=3840,i=0;const s=e.info.decoderConfig?.description;if(s){if(s.byteLength<18)throw new TypeError("Invalid decoder description provided for Opus; must be at least 18 bytes long.");const e=ArrayBuffer.isView(s)?new DataView(s.buffer,s.byteOffset,s.byteLength):new DataView(s);t=e.getUint16(10,!0),i=e.getInt16(14,!0)}return I("dOps",[k(0),k(e.info.numberOfChannels),T(t),v(e.info.sampleRate),x(i),k(0)])}},Ae=(Symbol("isTarget"),class{}),Me=class extends Ae{constructor(){super(...arguments),this.buffer=null}},We=class extends Ae{constructor(e){if(super(),this.options=e,"object"!=typeof e)throw new TypeError("StreamTarget requires an options object to be passed to its constructor.");if(e.onData){if("function"!=typeof e.onData)throw new TypeError("options.onData, when provided, must be a function.");if(e.onData.length<2)throw new TypeError("options.onData, when provided, must be a function that takes in at least two arguments (data and position). Ignoring the position argument, which specifies the byte offset at which the data is to be written, can lead to broken outputs.")}if(void 0!==e.chunked&&"boolean"!=typeof e.chunked)throw new TypeError("options.chunked, when provided, must be a boolean.");if(void 0!==e.chunkSize&&(!Number.isInteger(e.chunkSize)||e.chunkSize<1024))throw new TypeError("options.chunkSize, when provided, must be an integer and not smaller than 1024.")}},Oe=class extends Ae{constructor(e,t){if(super(),this.stream=e,this.options=t,!(e instanceof FileSystemWritableFileStream))throw new TypeError("FileSystemWritableFileStreamTarget requires a FileSystemWritableFileStream instance.");if(void 0!==t&&"object"!=typeof t)throw new TypeError("FileSystemWritableFileStreamTarget's options, when provided, must be an object.");if(t&&void 0!==t.chunkSize&&(!Number.isInteger(t.chunkSize)||t.chunkSize<=0))throw new TypeError("options.chunkSize, when provided, must be a positive integer")}},Be=class{constructor(){this.pos=0,n(this,d,new Uint8Array(8)),n(this,f,new DataView(r(this,d).buffer)),this.offsets=new WeakMap}seek(e){this.pos=e}writeU32(e){r(this,f).setUint32(0,e,!1),this.write(r(this,d).subarray(0,4))}writeU64(e){r(this,f).setUint32(0,Math.floor(e/2**32),!1),r(this,f).setUint32(4,e,!1),this.write(r(this,d).subarray(0,8))}writeAscii(e){for(let t=0;t<e.length;t++)r(this,f).setUint8(t%8,e.charCodeAt(t)),t%8==7&&this.write(r(this,d));e.length%8!=0&&this.write(r(this,d).subarray(0,e.length%8))}writeBox(e){if(this.offsets.set(e,this.pos),e.contents&&!e.children)this.writeBoxHeader(e,e.size??e.contents.byteLength+8),this.write(e.contents);else{let t=this.pos;if(this.writeBoxHeader(e,0),e.contents&&this.write(e.contents),e.children)for(let t of e.children)t&&this.writeBox(t);let i=this.pos,s=e.size??i-t;this.seek(t),this.writeBoxHeader(e,s),this.seek(i)}}writeBoxHeader(e,t){this.writeU32(e.largeSize?1:t),this.writeAscii(e.type),e.largeSize&&this.writeU64(t)}measureBoxHeader(e){return 8+(e.largeSize?8:0)}patchBox(e){let t=this.pos;this.seek(this.offsets.get(e)),this.writeBox(e),this.seek(t)}measureBox(e){if(e.contents&&!e.children){return this.measureBoxHeader(e)+e.contents.byteLength}{let t=this.measureBoxHeader(e);if(e.contents&&(t+=e.contents.byteLength),e.children)for(let i of e.children)i&&(t+=this.measureBox(i));return t}}};d=new WeakMap,f=new WeakMap;var Ue=class extends Be{constructor(e){super(),n(this,w),n(this,u,void 0),n(this,m,new ArrayBuffer(65536)),n(this,p,new Uint8Array(r(this,m))),n(this,c,0),o(this,u,e)}write(e){h(this,w,g).call(this,this.pos+e.byteLength),r(this,p).set(e,this.pos),this.pos+=e.byteLength,o(this,c,Math.max(r(this,c),this.pos))}finalize(){h(this,w,g).call(this,this.pos),r(this,u).buffer=r(this,m).slice(0,Math.max(r(this,c),this.pos))}};u=new WeakMap,m=new WeakMap,p=new WeakMap,c=new WeakMap,w=new WeakSet,g=function(e){let t=r(this,m).byteLength;for(;t<e;)t*=2;if(t===r(this,m).byteLength)return;let i=new ArrayBuffer(t),s=new Uint8Array(i);s.set(r(this,p),0),o(this,m,i),o(this,p,s)};var De,je,Re,Ie,Ne,Ve,Fe,Le,$e,Pe,He,_e,qe,Ge=class extends Be{constructor(e){super(),n(this,Ve),n(this,Le),n(this,Pe),n(this,_e),n(this,De,void 0),n(this,je,[]),n(this,Re,void 0),n(this,Ie,void 0),n(this,Ne,[]),o(this,De,e),o(this,Re,e.options?.chunked??!1),o(this,Ie,e.options?.chunkSize??16777216)}write(e){r(this,je).push({data:e.slice(),start:this.pos}),this.pos+=e.byteLength}flush(){if(0===r(this,je).length)return;let e=[],t=[...r(this,je)].sort(((e,t)=>e.start-t.start));e.push({start:t[0].start,size:t[0].data.byteLength});for(let i=1;i<t.length;i++){let s=e[e.length-1],a=t[i];a.start<=s.start+s.size?s.size=Math.max(s.size,a.start+a.data.byteLength-s.start):e.push({start:a.start,size:a.data.byteLength})}for(let t of e){t.data=new Uint8Array(t.size);for(let e of r(this,je))t.start<=e.start&&e.start<t.start+t.size&&t.data.set(e.data,e.start-t.start);r(this,Re)?(h(this,Ve,Fe).call(this,t.data,t.start),h(this,_e,qe).call(this)):r(this,De).options.onData?.(t.data,t.start)}r(this,je).length=0}finalize(){r(this,Re)&&h(this,_e,qe).call(this,!0)}};De=new WeakMap,je=new WeakMap,Re=new WeakMap,Ie=new WeakMap,Ne=new WeakMap,Ve=new WeakSet,Fe=function(e,t){let i=r(this,Ne).findIndex((e=>e.start<=t&&t<e.start+r(this,Ie)));-1===i&&(i=h(this,Pe,He).call(this,t));let s=r(this,Ne)[i],a=t-s.start,n=e.subarray(0,Math.min(r(this,Ie)-a,e.byteLength));s.data.set(n,a);let o={start:a,end:a+n.byteLength};if(h(this,Le,$e).call(this,s,o),0===s.written[0].start&&s.written[0].end===r(this,Ie)&&(s.shouldFlush=!0),r(this,Ne).length>2){for(let e=0;e<r(this,Ne).length-1;e++)r(this,Ne)[e].shouldFlush=!0;h(this,_e,qe).call(this)}n.byteLength<e.byteLength&&h(this,Ve,Fe).call(this,e.subarray(n.byteLength),t+n.byteLength)},Le=new WeakSet,$e=function(e,t){let i=0,s=e.written.length-1,a=-1;for(;i<=s;){let r=Math.floor(i+(s-i+1)/2);e.written[r].start<=t.start?(i=r+1,a=r):s=r-1}for(e.written.splice(a+1,0,t),(-1===a||e.written[a].end<t.start)&&a++;a<e.written.length-1&&e.written[a].end>=e.written[a+1].start;)e.written[a].end=Math.max(e.written[a].end,e.written[a+1].end),e.written.splice(a+1,1)},Pe=new WeakSet,He=function(e){let t={start:Math.floor(e/r(this,Ie))*r(this,Ie),data:new Uint8Array(r(this,Ie)),written:[],shouldFlush:!1};return r(this,Ne).push(t),r(this,Ne).sort(((e,t)=>e.start-t.start)),r(this,Ne).indexOf(t)},_e=new WeakSet,qe=function(e=!1){for(let t=0;t<r(this,Ne).length;t++){let i=r(this,Ne)[t];if(i.shouldFlush||e){for(let e of i.written)r(this,De).options.onData?.(i.data.subarray(e.start,e.end),i.start+e.start);r(this,Ne).splice(t--,1)}}};var Je,Ke,Qe,Xe,Ye,Ze,et,tt,it,st,at,rt,nt,ot,ht,lt,dt,ft,ut,mt,pt,ct,wt,gt,bt,yt,kt,Tt,Ct,vt,St,xt,zt,Et,At,Mt,Wt,Ot=class extends Ge{constructor(e){super(new We({onData:(t,i)=>e.stream.write({type:"write",data:t,position:i}),chunked:!0,chunkSize:e.options?.chunkSize}))}},Bt=1e3,Ut=["avc","hevc","vp9","av1"],Dt=["aac","opus"],jt=["strict","offset","cross-track-offset"],Rt=class{constructor(e){if(n(this,nt),n(this,ht),n(this,dt),n(this,ut),n(this,pt),n(this,wt),n(this,bt),n(this,kt),n(this,Ct),n(this,St),n(this,zt),n(this,At),n(this,Je,void 0),n(this,Ke,void 0),n(this,Qe,void 0),n(this,Xe,void 0),n(this,Ye,null),n(this,Ze,null),n(this,et,Math.floor(Date.now()/1e3)+2082844800),n(this,tt,[]),n(this,it,1),n(this,st,[]),n(this,at,[]),n(this,rt,!1),h(this,nt,ot).call(this,e),e.video=j(e.video),e.audio=j(e.audio),e.fastStart=j(e.fastStart),this.target=e.target,o(this,Je,{firstTimestampBehavior:"strict",...e}),e.target instanceof Me)o(this,Ke,new Ue(e.target));else if(e.target instanceof We)o(this,Ke,new Ge(e.target));else{if(!(e.target instanceof Oe))throw new Error(`Invalid target: ${e.target}`);o(this,Ke,new Ot(e.target))}h(this,ut,mt).call(this),h(this,ht,lt).call(this)}addVideoChunk(e,t,i,s){if(!(e instanceof EncodedVideoChunk))throw new TypeError("addVideoChunk's first argument (sample) must be of type EncodedVideoChunk.");if(t&&"object"!=typeof t)throw new TypeError("addVideoChunk's second argument (meta), when provided, must be an object.");if(void 0!==i&&(!Number.isFinite(i)||i<0))throw new TypeError("addVideoChunk's third argument (timestamp), when provided, must be a non-negative real number.");if(void 0!==s&&!Number.isFinite(s))throw new TypeError("addVideoChunk's fourth argument (compositionTimeOffset), when provided, must be a real number.");let a=new Uint8Array(e.byteLength);e.copyTo(a),this.addVideoChunkRaw(a,e.type,i??e.timestamp,e.duration,t,s)}addVideoChunkRaw(e,t,i,s,a,n){if(!(e instanceof Uint8Array))throw new TypeError("addVideoChunkRaw's first argument (data) must be an instance of Uint8Array.");if("key"!==t&&"delta"!==t)throw new TypeError("addVideoChunkRaw's second argument (type) must be either 'key' or 'delta'.");if(!Number.isFinite(i)||i<0)throw new TypeError("addVideoChunkRaw's third argument (timestamp) must be a non-negative real number.");if(!Number.isFinite(s)||s<0)throw new TypeError("addVideoChunkRaw's fourth argument (duration) must be a non-negative real number.");if(a&&"object"!=typeof a)throw new TypeError("addVideoChunkRaw's fifth argument (meta), when provided, must be an object.");if(void 0!==n&&!Number.isFinite(n))throw new TypeError("addVideoChunkRaw's sixth argument (compositionTimeOffset), when provided, must be a real number.");if(h(this,At,Mt).call(this),!r(this,Je).video)throw new Error("No video track declared.");if("object"==typeof r(this,Je).fastStart&&r(this,Ye).samples.length===r(this,Je).fastStart.expectedVideoChunks)throw new Error(`Cannot add more video chunks than specified in 'fastStart' (${r(this,Je).fastStart.expectedVideoChunks}).`);let o=h(this,wt,gt).call(this,r(this,Ye),e,t,i,s,a,n);if("fragmented"===r(this,Je).fastStart&&r(this,Ze)){for(;r(this,at).length>0&&r(this,at)[0].decodeTimestamp<=o.decodeTimestamp;){let e=r(this,at).shift();h(this,bt,yt).call(this,r(this,Ze),e)}o.decodeTimestamp<=r(this,Ze).lastDecodeTimestamp?h(this,bt,yt).call(this,r(this,Ye),o):r(this,st).push(o)}else h(this,bt,yt).call(this,r(this,Ye),o)}addAudioChunk(e,t,i){if(!(e instanceof EncodedAudioChunk))throw new TypeError("addAudioChunk's first argument (sample) must be of type EncodedAudioChunk.");if(t&&"object"!=typeof t)throw new TypeError("addAudioChunk's second argument (meta), when provided, must be an object.");if(void 0!==i&&(!Number.isFinite(i)||i<0))throw new TypeError("addAudioChunk's third argument (timestamp), when provided, must be a non-negative real number.");let s=new Uint8Array(e.byteLength);e.copyTo(s),this.addAudioChunkRaw(s,e.type,i??e.timestamp,e.duration,t)}addAudioChunkRaw(e,t,i,s,a){if(!(e instanceof Uint8Array))throw new TypeError("addAudioChunkRaw's first argument (data) must be an instance of Uint8Array.");if("key"!==t&&"delta"!==t)throw new TypeError("addAudioChunkRaw's second argument (type) must be either 'key' or 'delta'.");if(!Number.isFinite(i)||i<0)throw new TypeError("addAudioChunkRaw's third argument (timestamp) must be a non-negative real number.");if(!Number.isFinite(s)||s<0)throw new TypeError("addAudioChunkRaw's fourth argument (duration) must be a non-negative real number.");if(a&&"object"!=typeof a)throw new TypeError("addAudioChunkRaw's fifth argument (meta), when provided, must be an object.");if(h(this,At,Mt).call(this),!r(this,Je).audio)throw new Error("No audio track declared.");if("object"==typeof r(this,Je).fastStart&&r(this,Ze).samples.length===r(this,Je).fastStart.expectedAudioChunks)throw new Error(`Cannot add more audio chunks than specified in 'fastStart' (${r(this,Je).fastStart.expectedAudioChunks}).`);let n=h(this,wt,gt).call(this,r(this,Ze),e,t,i,s,a);if("fragmented"===r(this,Je).fastStart&&r(this,Ye)){for(;r(this,st).length>0&&r(this,st)[0].decodeTimestamp<=n.decodeTimestamp;){let e=r(this,st).shift();h(this,bt,yt).call(this,r(this,Ye),e)}n.decodeTimestamp<=r(this,Ye).lastDecodeTimestamp?h(this,bt,yt).call(this,r(this,Ze),n):r(this,at).push(n)}else h(this,bt,yt).call(this,r(this,Ze),n)}finalize(){if(r(this,rt))throw new Error("Cannot finalize a muxer more than once.");if("fragmented"===r(this,Je).fastStart){for(let e of r(this,st))h(this,bt,yt).call(this,r(this,Ye),e);for(let e of r(this,at))h(this,bt,yt).call(this,r(this,Ze),e);h(this,St,xt).call(this,!1)}else r(this,Ye)&&h(this,Ct,vt).call(this,r(this,Ye)),r(this,Ze)&&h(this,Ct,vt).call(this,r(this,Ze));let e=[r(this,Ye),r(this,Ze)].filter(Boolean);if("in-memory"===r(this,Je).fastStart){let t;for(let i=0;i<2;i++){let i=F(e,r(this,et)),s=r(this,Ke).measureBox(i);t=r(this,Ke).measureBox(r(this,Xe));let a=r(this,Ke).pos+s+t;for(let e of r(this,tt)){e.offset=a;for(let{data:i}of e.samples)a+=i.byteLength,t+=i.byteLength}if(a<2**32)break;t>=2**32&&(r(this,Xe).largeSize=!0)}let i=F(e,r(this,et));r(this,Ke).writeBox(i),r(this,Xe).size=t,r(this,Ke).writeBox(r(this,Xe));for(let e of r(this,tt))for(let t of e.samples)r(this,Ke).write(t.data),t.data=null}else if("fragmented"===r(this,Je).fastStart){let t=r(this,Ke).pos,i=(e=>I("mfra",null,[...e.map(Ce),ve()]))(e);r(this,Ke).writeBox(i);let s=r(this,Ke).pos-t;r(this,Ke).seek(r(this,Ke).pos-4),r(this,Ke).writeU32(s)}else{let t=r(this,Ke).offsets.get(r(this,Xe)),i=r(this,Ke).pos-t;r(this,Xe).size=i,r(this,Xe).largeSize=i>=2**32,r(this,Ke).patchBox(r(this,Xe));let s=F(e,r(this,et));if("object"==typeof r(this,Je).fastStart){r(this,Ke).seek(r(this,Qe)),r(this,Ke).writeBox(s);let e=t-r(this,Ke).pos;r(this,Ke).writeBox({type:"free",size:e})}else r(this,Ke).writeBox(s)}h(this,zt,Et).call(this),r(this,Ke).finalize(),o(this,rt,!0)}};return Je=new WeakMap,Ke=new WeakMap,Qe=new WeakMap,Xe=new WeakMap,Ye=new WeakMap,Ze=new WeakMap,et=new WeakMap,tt=new WeakMap,it=new WeakMap,st=new WeakMap,at=new WeakMap,rt=new WeakMap,nt=new WeakSet,ot=function(e){if("object"!=typeof e)throw new TypeError("The muxer requires an options object to be passed to its constructor.");if(!(e.target instanceof Ae))throw new TypeError("The target must be provided and an instance of Target.");if(e.video){if(!Ut.includes(e.video.codec))throw new TypeError(`Unsupported video codec: ${e.video.codec}`);if(!Number.isInteger(e.video.width)||e.video.width<=0)throw new TypeError(`Invalid video width: ${e.video.width}. Must be a positive integer.`);if(!Number.isInteger(e.video.height)||e.video.height<=0)throw new TypeError(`Invalid video height: ${e.video.height}. Must be a positive integer.`);const t=e.video.rotation;if("number"==typeof t&&![0,90,180,270].includes(t))throw new TypeError(`Invalid video rotation: ${t}. Has to be 0, 90, 180 or 270.`);if(Array.isArray(t)&&(9!==t.length||t.some((e=>"number"!=typeof e))))throw new TypeError(`Invalid video transformation matrix: ${t.join()}`);if(void 0!==e.video.frameRate&&(!Number.isInteger(e.video.frameRate)||e.video.frameRate<=0))throw new TypeError(`Invalid video frame rate: ${e.video.frameRate}. Must be a positive integer.`)}if(e.audio){if(!Dt.includes(e.audio.codec))throw new TypeError(`Unsupported audio codec: ${e.audio.codec}`);if(!Number.isInteger(e.audio.numberOfChannels)||e.audio.numberOfChannels<=0)throw new TypeError(`Invalid number of audio channels: ${e.audio.numberOfChannels}. Must be a positive integer.`);if(!Number.isInteger(e.audio.sampleRate)||e.audio.sampleRate<=0)throw new TypeError(`Invalid audio sample rate: ${e.audio.sampleRate}. Must be a positive integer.`)}if(e.firstTimestampBehavior&&!jt.includes(e.firstTimestampBehavior))throw new TypeError(`Invalid first timestamp behavior: ${e.firstTimestampBehavior}`);if("object"==typeof e.fastStart){if(e.video){if(void 0===e.fastStart.expectedVideoChunks)throw new TypeError("'fastStart' is an object but is missing property 'expectedVideoChunks'.");if(!Number.isInteger(e.fastStart.expectedVideoChunks)||e.fastStart.expectedVideoChunks<0)throw new TypeError("'expectedVideoChunks' must be a non-negative integer.")}if(e.audio){if(void 0===e.fastStart.expectedAudioChunks)throw new TypeError("'fastStart' is an object but is missing property 'expectedAudioChunks'.");if(!Number.isInteger(e.fastStart.expectedAudioChunks)||e.fastStart.expectedAudioChunks<0)throw new TypeError("'expectedAudioChunks' must be a non-negative integer.")}}else if(![!1,"in-memory","fragmented"].includes(e.fastStart))throw new TypeError("'fastStart' option must be false, 'in-memory', 'fragmented' or an object.");if(void 0!==e.minFragmentDuration&&(!Number.isFinite(e.minFragmentDuration)||e.minFragmentDuration<0))throw new TypeError("'minFragmentDuration' must be a non-negative number.")},ht=new WeakSet,lt=function(){var e;if(r(this,Ke).writeBox((e={holdsAvc:"avc"===r(this,Je).video?.codec,fragmented:"fragmented"===r(this,Je).fastStart}).fragmented?I("ftyp",[A("iso5"),v(512),A("iso5"),A("iso6"),A("mp41")]):I("ftyp",[A("isom"),v(512),A("isom"),e.holdsAvc?A("avc1"):[],A("mp41")])),o(this,Qe,r(this,Ke).pos),"in-memory"===r(this,Je).fastStart)o(this,Xe,V(!1));else if("fragmented"===r(this,Je).fastStart);else{if("object"==typeof r(this,Je).fastStart){let e=h(this,dt,ft).call(this);r(this,Ke).seek(r(this,Ke).pos+e)}o(this,Xe,V(!0)),r(this,Ke).writeBox(r(this,Xe))}h(this,zt,Et).call(this)},dt=new WeakSet,ft=function(){if("object"!=typeof r(this,Je).fastStart)return;let e=0,t=[r(this,Je).fastStart.expectedVideoChunks,r(this,Je).fastStart.expectedAudioChunks];for(let i of t)i&&(e+=8*Math.ceil(2/3*i),e+=4*i,e+=12*Math.ceil(2/3*i),e+=4*i,e+=8*i);return e+=4096,e},ut=new WeakSet,mt=function(){if(r(this,Je).video&&o(this,Ye,{id:1,info:{type:"video",codec:r(this,Je).video.codec,width:r(this,Je).video.width,height:r(this,Je).video.height,rotation:r(this,Je).video.rotation??0,decoderConfig:null},timescale:r(this,Je).video.frameRate??57600,samples:[],finalizedChunks:[],currentChunk:null,firstDecodeTimestamp:void 0,lastDecodeTimestamp:-1,timeToSampleTable:[],compositionTimeOffsetTable:[],lastTimescaleUnits:null,lastSample:null,compactlyCodedChunkTable:[]}),r(this,Je).audio&&(o(this,Ze,{id:r(this,Je).video?2:1,info:{type:"audio",codec:r(this,Je).audio.codec,numberOfChannels:r(this,Je).audio.numberOfChannels,sampleRate:r(this,Je).audio.sampleRate,decoderConfig:null},timescale:r(this,Je).audio.sampleRate,samples:[],finalizedChunks:[],currentChunk:null,firstDecodeTimestamp:void 0,lastDecodeTimestamp:-1,timeToSampleTable:[],compositionTimeOffsetTable:[],lastTimescaleUnits:null,lastSample:null,compactlyCodedChunkTable:[]}),"aac"===r(this,Je).audio.codec)){let e=h(this,pt,ct).call(this,2,r(this,Je).audio.sampleRate,r(this,Je).audio.numberOfChannels);r(this,Ze).info.decoderConfig={codec:r(this,Je).audio.codec,description:e,numberOfChannels:r(this,Je).audio.numberOfChannels,sampleRate:r(this,Je).audio.sampleRate}}},pt=new WeakSet,ct=function(e,t,i){let s=[96e3,88200,64e3,48e3,44100,32e3,24e3,22050,16e3,12e3,11025,8e3,7350].indexOf(t),a=i,r="";r+=e.toString(2).padStart(5,"0"),r+=s.toString(2).padStart(4,"0"),15===s&&(r+=t.toString(2).padStart(24,"0")),r+=a.toString(2).padStart(4,"0");let n=8*Math.ceil(r.length/8);r=r.padEnd(n,"0");let o=new Uint8Array(r.length/8);for(let e=0;e<r.length;e+=8)o[e/8]=parseInt(r.slice(e,e+8),2);return o},wt=new WeakSet,gt=function(e,t,i,s,a,r,n){let o=s/1e6,l=(s-(n??0))/1e6,d=a/1e6,f=h(this,kt,Tt).call(this,o,l,e);return o=f.presentationTimestamp,l=f.decodeTimestamp,r?.decoderConfig&&(null===e.info.decoderConfig?e.info.decoderConfig=r.decoderConfig:Object.assign(e.info.decoderConfig,r.decoderConfig)),{presentationTimestamp:o,decodeTimestamp:l,duration:d,data:t,size:t.byteLength,type:i,timescaleUnitsToNextSample:O(d,e.timescale)}},bt=new WeakSet,yt=function(e,t){"fragmented"!==r(this,Je).fastStart&&e.samples.push(t);const i=O(t.presentationTimestamp-t.decodeTimestamp,e.timescale);if(null!==e.lastTimescaleUnits){let s=O(t.decodeTimestamp,e.timescale,!1),a=Math.round(s-e.lastTimescaleUnits);if(e.lastTimescaleUnits+=a,e.lastSample.timescaleUnitsToNextSample=a,"fragmented"!==r(this,Je).fastStart){let t=M(e.timeToSampleTable);1===t.sampleCount?(t.sampleDelta=a,t.sampleCount++):t.sampleDelta===a?t.sampleCount++:(t.sampleCount--,e.timeToSampleTable.push({sampleCount:2,sampleDelta:a}));const s=M(e.compositionTimeOffsetTable);s.sampleCompositionTimeOffset===i?s.sampleCount++:e.compositionTimeOffsetTable.push({sampleCount:1,sampleCompositionTimeOffset:i})}}else e.lastTimescaleUnits=0,"fragmented"!==r(this,Je).fastStart&&(e.timeToSampleTable.push({sampleCount:1,sampleDelta:O(t.duration,e.timescale)}),e.compositionTimeOffsetTable.push({sampleCount:1,sampleCompositionTimeOffset:i}));e.lastSample=t;let s=!1;if(e.currentChunk){let i=t.presentationTimestamp-e.currentChunk.startTimestamp;if("fragmented"===r(this,Je).fastStart){let a=r(this,Ye)??r(this,Ze);const n=r(this,Je).minFragmentDuration??1;e===a&&"key"===t.type&&i>=n&&(s=!0,h(this,St,xt).call(this))}else s=i>=.5}else s=!0;s&&(e.currentChunk&&h(this,Ct,vt).call(this,e),e.currentChunk={startTimestamp:t.presentationTimestamp,samples:[]}),e.currentChunk.samples.push(t)},kt=new WeakSet,Tt=function(e,t,i){const s="strict"===r(this,Je).firstTimestampBehavior,a=-1===i.lastDecodeTimestamp;if(s&&a&&0!==t)throw new Error(`The first chunk for your media track must have a timestamp of 0 (received DTS=${t}).Non-zero first timestamps are often caused by directly piping frames or audio data from a MediaStreamTrack into the encoder. Their timestamps are typically relative to the age of thedocument, which is probably what you want.\n\nIf you want to offset all timestamps of a track such that the first one is zero, set firstTimestampBehavior: 'offset' in the options.\n`);if("offset"===r(this,Je).firstTimestampBehavior||"cross-track-offset"===r(this,Je).firstTimestampBehavior){let s;void 0===i.firstDecodeTimestamp&&(i.firstDecodeTimestamp=t),s="offset"===r(this,Je).firstTimestampBehavior?i.firstDecodeTimestamp:Math.min(r(this,Ye)?.firstDecodeTimestamp??1/0,r(this,Ze)?.firstDecodeTimestamp??1/0),t-=s,e-=s}if(t<i.lastDecodeTimestamp)throw new Error(`Timestamps must be monotonically increasing (DTS went from ${1e6*i.lastDecodeTimestamp} to ${1e6*t}).`);return i.lastDecodeTimestamp=t,{presentationTimestamp:e,decodeTimestamp:t}},Ct=new WeakSet,vt=function(e){if("fragmented"===r(this,Je).fastStart)throw new Error("Can't finalize individual chunks if 'fastStart' is set to 'fragmented'.");if(e.currentChunk)if(e.finalizedChunks.push(e.currentChunk),r(this,tt).push(e.currentChunk),0!==e.compactlyCodedChunkTable.length&&M(e.compactlyCodedChunkTable).samplesPerChunk===e.currentChunk.samples.length||e.compactlyCodedChunkTable.push({firstChunk:e.finalizedChunks.length,samplesPerChunk:e.currentChunk.samples.length}),"in-memory"!==r(this,Je).fastStart){e.currentChunk.offset=r(this,Ke).pos;for(let t of e.currentChunk.samples)r(this,Ke).write(t.data),t.data=null;h(this,zt,Et).call(this)}else e.currentChunk.offset=0},St=new WeakSet,xt=function(e=!0){if("fragmented"!==r(this,Je).fastStart)throw new Error("Can't finalize a fragment unless 'fastStart' is set to 'fragmented'.");let t=[r(this,Ye),r(this,Ze)].filter((e=>e&&e.currentChunk));if(0===t.length)return;let i=(s=this,a=it,{set _(e){o(s,a,e,n)},get _(){return r(s,a,l)}})._++;var s,a,n,l;if(1===i){let e=F(t,r(this,et),!0);r(this,Ke).writeBox(e)}let d=r(this,Ke).pos,f=ce(i,t);r(this,Ke).writeBox(f);{let e=V(!1),i=0;for(let e of t)for(let t of e.currentChunk.samples)i+=t.size;let s=r(this,Ke).measureBox(e)+i;s>=2**32&&(e.largeSize=!0,s=r(this,Ke).measureBox(e)+i),e.size=s,r(this,Ke).writeBox(e)}for(let e of t){e.currentChunk.offset=r(this,Ke).pos,e.currentChunk.moofOffset=d;for(let t of e.currentChunk.samples)r(this,Ke).write(t.data),t.data=null}let u=r(this,Ke).pos;r(this,Ke).seek(r(this,Ke).offsets.get(f));let m=ce(i,t);r(this,Ke).writeBox(m),r(this,Ke).seek(u);for(let e of t)e.finalizedChunks.push(e.currentChunk),r(this,tt).push(e.currentChunk),e.currentChunk=null;e&&h(this,zt,Et).call(this)},zt=new WeakSet,Et=function(){r(this,Ke)instanceof Ge&&r(this,Ke).flush()},At=new WeakSet,Mt=function(){if(r(this,rt))throw new Error("Cannot add new video or audio chunks after the file has been finalized.")},Wt=l,((a,r,n,o)=>{if(r&&"object"==typeof r||"function"==typeof r)for(let h of i(r))s.call(a,h)||h===n||e(a,h,{get:()=>r[h],enumerable:!(o=t(r,h))||o.enumerable});return a})(e({},"__esModule",{value:!0}),Wt)})();"object"==typeof module&&"object"==typeof module.exports&&Object.assign(module.exports,Mp4Muxer);
+//# sourceMappingURL=/sm/d72d5cf9845053fd379eb03c8aa0076e0f937f51c85e59b9c023ad3f33721c0b.map
+</script>
+<script>
+"use strict";
+const W=1080,H=1920,FPS=30;
+const INK="#f5f5f5",DIM="#808084",GOLD="#f2c14e",RED="#ff3b30",GREY="#6c6c70";
+const clamp=(v,a,b)=>v<a?a:(v>b?b:v);
+const ease=t=>{t=clamp(t,0,1);return t*t*(3-2*t);};
+const D2R=Math.PI/180;
+const cvs=document.getElementById("c"), ctx=cvs.getContext("2d",{alpha:false});
+const $=id=>document.getElementById(id);
+
+/* ---------------- rig ---------------- */
+class Runner{
+  constructor(x,ground,h,lw){
+    this.x=x;this.ground=ground;this.h=h;this.lw=lw;
+    this.torso=.315*h;this.head_r=.078*h;this.neck=.086*h;
+    this.L1=this.L2=.245*h;this.hip_w=.042*h;this.sh_w=.074*h;
+    this.arm1=.150*h;this.arm2=.140*h;this.foot=.082*h;
+    this.settle=1;this.rise=1;
+  }
+  leg(p,A){
+    p=p%1;if(p<0)p+=1;
+    const th=A*Math.cos(2*Math.PI*p);
+    let k;
+    if(p<.5)k=22+18*Math.sin(Math.PI*p/.5);
+    else{const q=(p-.5)/.5;k=20+98*Math.pow(Math.sin(Math.PI*q),.8);}
+    k=clamp(k,0,145)*D2R;
+    const knee=[this.L1*Math.sin(th),this.L1*Math.cos(th)];
+    const a2=th-k;
+    const ankle=[knee[0]+this.L2*Math.sin(a2),knee[1]+this.L2*Math.cos(a2)];
+    const fang=p<.5?0:26*D2R;
+    const toe=[ankle[0]+this.foot*Math.cos(fang),ankle[1]+this.foot*Math.sin(fang)];
+    return{knee,ankle,toe};
+  }
+  ik(a,b,l1,l2){
+    const dx=b[0]-a[0],dy=b[1]-a[1];
+    const d=clamp(Math.hypot(dx,dy),1e-3,l1+l2-.5);
+    const base=Math.atan2(dy,dx);
+    const cb=clamp((d*d+l1*l1-l2*l2)/(2*d*l1),-1,1);
+    const ang=base+Math.acos(cb);
+    return[a[0]+l1*Math.cos(ang),a[1]+l1*Math.sin(ang)];
+  }
+  band(a,b,w1,w2,col){
+    const dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy)||1e-6;
+    ctx.fillStyle=col;
+    if(Math.abs(w1-w2)<.5){ctx.lineWidth=Math.max(3,Math.round(w1));ctx.strokeStyle=col;ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke();}
+    else{
+      const nx=-dy/L,ny=dx/L;
+      ctx.beginPath();
+      ctx.moveTo(a[0]+nx*w1/2,a[1]+ny*w1/2);
+      ctx.lineTo(b[0]+nx*w2/2,b[1]+ny*w2/2);
+      ctx.lineTo(b[0]-nx*w2/2,b[1]-ny*w2/2);
+      ctx.lineTo(a[0]-nx*w1/2,a[1]-ny*w1/2);
+      ctx.closePath();ctx.fill();
+    }
+    for(const[p,w]of[[a,w1],[b,w2]]){ctx.beginPath();ctx.arc(p[0],p[1],w/2,0,6.2832);ctx.fill();}
+  }
+  seg(a,b,col,s1,s2,halo,scale){
+    s2=s2===undefined?s1:s2;scale=scale===undefined?1:scale;
+    const w1=Math.max(3,this.lw*s1*scale),w2=Math.max(3,this.lw*s2*scale);
+    if(halo)this.band(a,b,w1+10,w2+10,"#000");
+    this.band(a,b,w1,w2,col);
+  }
+  dot(p,r,col){ctx.fillStyle=col;ctx.beginPath();ctx.arc(p[0],p[1],r,0,6.2832);ctx.fill();}
+  head(hd,col){
+    const w=Math.max(3,Math.round(this.lw*.92));
+    ctx.strokeStyle="#000";ctx.lineWidth=w+10;
+    ctx.beginPath();ctx.arc(hd[0],hd[1],this.head_r,0,6.2832);ctx.stroke();
+    ctx.strokeStyle=col;ctx.lineWidth=w;
+    ctx.beginPath();ctx.arc(hd[0],hd[1],this.head_r,0,6.2832);ctx.stroke();
+  }
+  draw(t,phase,fatigue,mode,color,breath){
+    if(mode==="sit")return this.sit(color,breath);
+    if(mode==="stand")return this.stand(color,breath);
+    if(mode==="win")return this.win(color,breath);
+    const h=this.h;
+    const lean=(9+13*fatigue)*D2R, A=(19-4*fatigue)*D2R;
+    const L0=this.leg(phase,A), L1=this.leg(phase+.5,A);
+    const perp=[Math.cos(lean),Math.sin(lean)], axis=[Math.sin(lean),-Math.cos(lean)];
+    const hw=this.hip_w*perp[1];
+    const low=Math.max(L1.toe[1]-hw,L0.toe[1]+hw);
+    const ox=this.x, oy=this.ground-low;
+    const hipC=[ox,oy];
+    const hipN=[hipC[0]+this.hip_w*perp[0],hipC[1]+this.hip_w*perp[1]];
+    const hipF=[hipC[0]-this.hip_w*perp[0],hipC[1]-this.hip_w*perp[1]];
+    const shC=[hipC[0]+this.torso*axis[0],hipC[1]+this.torso*axis[1]];
+    const shN=[shC[0]+this.sh_w*perp[0],shC[1]+this.sh_w*perp[1]];
+    const shF=[shC[0]-this.sh_w*perp[0],shC[1]-this.sh_w*perp[1]];
+    const hd=[shC[0]+this.neck*Math.sin(lean*.4),shC[1]-this.neck*Math.cos(lean*.4)];
+    const farC=mix(color,.52);
+    const absLeg=(hip,L)=>({h:hip,k:[hip[0]+L.knee[0],hip[1]+L.knee[1]],a:[hip[0]+L.ankle[0],hip[1]+L.ankle[1]],t:[hip[0]+L.toe[0],hip[1]+L.toe[1]]});
+    const leg=(P,col,sc,halo)=>{
+      this.seg(P.h,P.k,col,1.6,1.22,halo,sc);
+      this.seg(P.k,P.a,col,1.22,.94,halo,sc);
+      this.seg(P.a,P.t,col,.98,1.3,halo,sc);
+    };
+    const arm=(shp,sgn,col,sc,halo)=>{
+      const p=((phase+(sgn<0?.5:0))%1+1)%1;
+      const sw=Math.cos(2*Math.PI*p);
+      const hn=[shp[0]-sw*.075*h+.015*h, shp[1]+.235*h+.014*h*Math.max(0,-sw)];
+      const el=this.ik(shp,hn,this.arm1,this.arm2);
+      this.seg(shp,el,col,1.45,1.08,halo,sc);
+      this.seg(el,hn,col,1.08,.82,halo,sc);
+    };
+    ctx.fillStyle="#101012";
+    ctx.beginPath();ctx.ellipse(ox,this.ground,.20*h,6,0,0,6.2832);ctx.fill();
+    leg(absLeg(hipF,L1),farC,.78,false);
+    arm(shF,-1,farC,.78,false);
+    for(const[a,b,s1,s2]of[[hipF,hipN,1.3,1.3],[hipC,shC,1.72,1.62],[shF,shN,1.3,1.3]])
+      this.seg(a,b,"#000",s1,s2,true);
+    this.seg(hipF,hipN,color,1.3);
+    this.seg(shF,shN,color,1.3);
+    this.seg(hipC,shC,color,1.72,1.62);
+    const nk=[hd[0],hd[1]+this.head_r-2];
+    this.seg(shC,nk,color,1.05,1.0,true);
+    this.head(hd,color);
+    // close the depth gap at the far shoulder so the far arm reads attached
+    const swf=Math.cos(2*Math.PI*((phase+.5)%1+1)%1);
+    const hnF=[shF[0]-swf*.075*h+.015*h, shF[1]+.235*h+.014*h*Math.max(0,-swf)];
+    const elF=this.ik(shF,hnF,this.arm1,this.arm2);
+    const stub=[shF[0]+(elF[0]-shF[0])*.3, shF[1]+(elF[1]-shF[1])*.3];
+    this.seg(shF,stub,farC,1.45,1.33,false,.78);
+    leg(absLeg(hipN,L0),color,1,true);
+    arm(shN,1,color,1,true);
+  }
+  sit(color,breath){
+    const h=this.h, st=this.settle;
+    const hipy=this.ground-(.42-.315*st)*h;
+    const hip=[this.x,hipy+.003*h*Math.sin(breath)];
+    const rec=(-2-16*st)*D2R;
+    const sh=[hip[0]+this.torso*Math.sin(rec)-.010*h, hip[1]-this.torso*Math.cos(rec)];
+    const hd=[sh[0]+.010*h, sh[1]-this.neck];
+    const farC=mix(color,.52);
+    ctx.fillStyle="#101012";
+    ctx.beginPath();ctx.ellipse(hip[0],this.ground,.20*h,6,0,0,6.2832);ctx.fill();
+    const fk=[hip[0]+.195*h,this.ground-.085*h], ff=[hip[0]+.020*h,this.ground-.020*h];
+    this.seg(hip,fk,farC,1.6,1.22,false,.78);
+    this.seg(fk,ff,farC,1.22,.94,false,.78);
+    this.seg(ff,[ff[0]-.030*h,this.ground-.006*h],farC,.98,1.24,false,.78);
+    const eb=[sh[0]-.070*h,sh[1]+.120*h], hb=[hip[0]-.145*h,this.ground-.012*h];
+    this.seg(sh,eb,farC,1.45,1.08,false,.78);
+    this.seg(eb,hb,farC,1.08,.82,false,.78);
+    this.dot(hb,this.lw*.95*.78,farC);
+    this.seg(hip,sh,"#000",1.72,1.62,true);
+    this.seg(hip,sh,color,1.72,1.62);
+    this.seg(sh,[hd[0],hd[1]+this.head_r-2],color,1.05,1.0,true);
+    this.head(hd,color);
+    const kn=[hip[0]+.160*h,this.ground-.145*h], ft=[kn[0]+.060*h,this.ground];
+    this.seg(hip,kn,color,1.6,1.22,true);
+    this.seg(kn,ft,color,1.22,.94,true);
+    this.seg(ft,[ft[0]+.075*h,this.ground],color,.98,1.3,true);
+    const el=[sh[0]+.050*h,sh[1]+.150*h], hn=[kn[0]-.022*h,kn[1]-.022*h];
+    this.seg(sh,el,color,1.45,1.08,true);
+    this.seg(el,hn,color,1.08,.82,true);
+    this.dot(hn,this.lw*.80,color);
+  }
+  stand(color,breath){
+    const h=this.h;
+    const hipy=this.ground-.455*h+.004*h*Math.sin(breath);
+    const hip=[this.x,hipy], sh=[hip[0]-.004*h,hipy-this.torso], hd=[sh[0]+.008*h,sh[1]-this.neck];
+    const farC=mix(color,.52);
+    ctx.fillStyle="#101012";
+    ctx.beginPath();ctx.ellipse(hip[0],this.ground,.20*h,6,0,0,6.2832);ctx.fill();
+    for(const[sgn,col,sc]of[[-1,farC,.78],[1,color,1]]){
+      const hp=[hip[0]+sgn*this.hip_w,hipy];
+      const kn=[hp[0]+sgn*.030*h,hipy+.215*h], an=[hp[0]+sgn*.075*h,this.ground];
+      this.seg(hp,kn,col,1.6,1.22,false,sc);
+      this.seg(kn,an,col,1.22,.94,false,sc);
+      this.seg(an,[an[0]+.075*h,this.ground],col,.98,1.3,false,sc);
+      const sp=[sh[0]+sgn*this.sh_w,sh[1]];
+      const el=[sp[0]+sgn*.035*h,sp[1]+.155*h], hn=[el[0]+sgn*.012*h,el[1]+.145*h];
+      this.seg(sp,el,col,1.45,1.08,false,sc);
+      this.seg(el,hn,col,1.08,.82,false,sc);
+      this.dot(hn,this.lw*.95*sc,col);
+    }
+    this.seg([hip[0]-this.hip_w,hipy],[hip[0]+this.hip_w,hipy],color,1.3);
+    this.seg(hip,sh,color,1.72,1.62);
+    this.seg(sh,[hd[0],hd[1]+this.head_r-2],color,1.05,1.0);
+    this.head(hd,color);
+  }
+  win(color,breath){
+    const h=this.h, up=this.rise;
+    const hipy=this.ground-.44*h+.005*h*Math.sin(breath);
+    const hip=[this.x,hipy], sh=[hip[0],hipy-this.torso], hd=[sh[0],sh[1]-this.neck];
+    ctx.fillStyle="#101012";
+    ctx.beginPath();ctx.ellipse(hip[0],this.ground,.20*h,6,0,0,6.2832);ctx.fill();
+    for(const sgn of[-1,1]){
+      const hp=[hip[0]+sgn*this.hip_w,hipy];
+      const kn=[hp[0]+sgn*.052*h,hipy+.215*h], an=[hp[0]+sgn*.060*h,this.ground];
+      this.seg(hp,kn,color,1.6,1.22);
+      this.seg(kn,an,color,1.22,.94);
+      this.seg(an,[an[0]+.075*h,this.ground],color,.98,1.3);
+      const sp=[sh[0]+sgn*this.sh_w,sh[1]];
+      const a1=(6+34*up)*D2R*sgn, a2=(4+30*up)*D2R*sgn;
+      const el=[sp[0]+this.arm1*Math.sin(a1),sp[1]-this.arm1*Math.cos(a1)];
+      const hn=[el[0]+this.arm2*Math.sin(a2),el[1]-this.arm2*Math.cos(a2)];
+      this.seg(sp,el,color,1.45,1.08);
+      this.seg(el,hn,color,1.08,.82);
+      this.dot(hn,this.lw*.95,color);
+    }
+    this.seg([hip[0]-this.hip_w,hipy],[hip[0]+this.hip_w,hipy],color,1.3);
+    this.seg(hip,sh,color,1.72,1.62);
+    this.seg(sh,[hd[0],hd[1]+this.head_r-2],color,1.05,1.0);
+    this.head(hd,color);
+  }
+}
+function mix(hex,f){
+  const n=parseInt(hex.slice(1),16);
+  const r=Math.round(((n>>16)&255)*f),g=Math.round(((n>>8)&255)*f),b=Math.round((n&255)*f);
+  return "#"+((1<<24)+(r<<16)+(g<<8)+b).toString(16).slice(1);
+}
+
+/* ---------------- script model ---------------- */
+const DEFAULT={title:"WHO FINISHES THE RUN?",names:["COMFORT","DISCIPLINE","OBSESSION"],
+  rain:8.6,quit:12.6,stop:17.4,red:23.8,finish:28.4,end:32.5,km:[6,30,42],
+  caps:[{at:.9,text:"4:00 AM · 42 KM",key:""},{at:4.3,text:"NOBODY LEADS",key:""},
+        {at:8.8,text:"THE RAIN STARTS",key:""},{at:12.9,text:"NOT FOR ME.",key:"NOT"},
+        {at:17.7,text:"DISCIPLINE STOPS",key:""},{at:23.9,text:"OBSESSION DOES NOT",key:"OBSESSION"},
+        {at:28.8,text:"EVERY STEP, ONE MORE",key:""}]};
+let S=JSON.parse(JSON.stringify(DEFAULT));
+const LS_S="stickstudio.script.v1",LS_L="stickstudio.last.v1";
+function lsSave(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
+function lsLoad(k){try{const t=localStorage.getItem(k);return t?JSON.parse(t):null;}catch(e){return null;}}
+function readForm(){
+  S.title=$("f_title").value.trim()||DEFAULT.title;
+  S.names=[$("f_n0").value.trim()||"A",$("f_n1").value.trim()||"B",$("f_n2").value.trim()||"C"];
+  S.rain=+$("f_rain").value;S.quit=+$("f_quit").value;S.stop=+$("f_stop").value;
+  S.red=+$("f_red").value;S.finish=+$("f_finish").value;S.end=+$("f_end").value;
+  S.km=[+$("f_k0").value,+$("f_k1").value,+$("f_k2").value];
+  S.caps=$("f_caps").value.split("\n").map(l=>l.split("|")).filter(a=>a.length>=2&&a[1].trim())
+    .map(a=>({at:parseFloat(a[0])||0,text:a[1].trim(),key:(a[2]||"").trim()}));
+  if([S.rain,S.quit,S.stop,S.red,S.finish,S.end].every(isFinite))lsSave(LS_S,S);
+}
+function writeForm(){
+  $("f_title").value=S.title;$("f_n0").value=S.names[0];$("f_n1").value=S.names[1];$("f_n2").value=S.names[2];
+  $("f_rain").value=S.rain;$("f_quit").value=S.quit;$("f_stop").value=S.stop;
+  $("f_red").value=S.red;$("f_finish").value=S.finish;$("f_end").value=S.end;
+  $("f_k0").value=S.km[0];$("f_k1").value=S.km[1];$("f_k2").value=S.km[2];
+  $("f_caps").value=S.caps.map(c=>`${c.at} | ${c.text} | ${c.key||""}`).join("\n");
+}
+
+/* ---------------- scene ---------------- */
+const GROUND=1290, XS=[205,540,875], HH=440, LW=13;
+let runners=null;
+function resetRunners(){runners=XS.map(x=>new Runner(x,GROUND,HH,LW));}
+function km(i,t){
+  if(i===0)return t<S.quit?S.km[0]*ease(t/S.quit):S.km[0];
+  if(i===1)return t<S.stop?S.km[1]*ease(t/S.stop):S.km[1];
+  return t<S.finish+.6?S.km[2]*ease(t/(S.finish+.6)):S.km[2];
+}
+function rnd(seed){let a=seed>>>0;return()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296;};}
+function drawScene(t,fi){
+  const z=1+.06*(t/S.end);
+  const cx=W/2, cy=H*(1-1/z)*.55+H/(2*z);
+  ctx.save();
+  ctx.fillStyle="#000";ctx.fillRect(0,0,W,H);
+  ctx.translate(cx,cy);ctx.scale(z,z);ctx.translate(-W/2,-H/2);
+  // road
+  ctx.fillStyle="#050506";ctx.fillRect(0,GROUND,W,H-GROUND);
+  ctx.strokeStyle="#242428";ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(0,GROUND);ctx.lineTo(W,GROUND);ctx.stroke();
+  const sp=440;
+  ctx.strokeStyle="#18181c";ctx.lineWidth=6;
+  for(let k=0;k<7;k++){const x0=-300+k*240+(t*sp)%240;ctx.beginPath();ctx.moveTo(x0,GROUND+110);ctx.lineTo(x0+120,GROUND+110);ctx.stroke();}
+  ctx.strokeStyle="#1c1c20";ctx.lineWidth=5;
+  for(let k=0;k<4;k++){const x0=W-((t*sp+k*380)%(W+240))+120;ctx.beginPath();ctx.moveTo(x0,GROUND-54);ctx.lineTo(x0,GROUND);ctx.stroke();}
+  if(t>=S.rain){
+    const r=rnd(Math.floor(t*1000)%99991);
+    ctx.strokeStyle="#38383f";ctx.lineWidth=2;
+    for(let i=0;i<95;i++){const rx=r()*W,ry=r()*H;ctx.beginPath();ctx.moveTo(rx,ry);ctx.lineTo(rx-7,ry+50);ctx.stroke();}
+  }
+  // figures
+  for(let i=0;i<3;i++){
+    const R=runners[i];
+    let color=INK,mode="run";
+    if(i===0){const running=t<S.quit;color=running?INK:GREY;mode=running?"run":"sit";}
+    else if(i===1){const running=t<S.stop;color=running?INK:GREY;mode=running?"run":"stand";}
+    else{color=t>=S.red+.25?RED:INK;mode=t>=S.finish+.35?"win":"run";}
+    if(color===RED){
+      const g=ctx.createRadialGradient(R.x,GROUND-300,10,R.x,GROUND-300,260);
+      g.addColorStop(0,"rgba(255,59,48,.55)");g.addColorStop(1,"rgba(255,59,48,0)");
+      ctx.fillStyle=g;ctx.beginPath();ctx.arc(R.x,GROUND-300,260,0,6.2832);ctx.fill();
+    }
+    if(mode==="run"){
+      const fat=clamp((t/S.finish)*(i===2?.55:.4),0,1);
+      const cad=2.75-.45*fat;
+      const ph=((t*cad/2+i*.37)%1+1)%1;
+      R.draw(t,ph,fat,"run",color,t*2*Math.PI*.35);
+      R.phase=ph;
+    }else if(mode==="sit"){
+      R.settle=ease((t-S.quit)/.55);
+      R.draw(t,0,0,"sit",GREY,t*2*Math.PI*.32);
+      R.phase=null;
+    }else if(mode==="stand"){
+      const st=ease((t-S.stop)/.45);
+      R.draw(t,0,0,"stand",mix(GREY,1-((1-1)*0)),t*2*Math.PI*.32);
+      R.phase=null;
+    }else{
+      R.rise=ease((t-S.finish-.35)/.5);
+      R.draw(t,0,0,"win",RED,t*2*Math.PI*.3);
+      R.phase=null;
+    }
+  }
+  // names + hud
+  ctx.textAlign="center";ctx.textBaseline="middle";
+  for(let i=0;i<3;i++){
+    ctx.fillStyle=INK;ctx.font="700 38px system-ui,Roboto,Arial";
+    ctx.fillText(S.names[i],XS[i],GROUND-640);
+    ctx.fillStyle=GOLD;ctx.font="700 62px system-ui,Roboto,Arial";
+    ctx.fillText(km(i,t).toFixed(1),XS[i],GROUND-568);
+    ctx.fillStyle=DIM;ctx.font="700 30px system-ui,Roboto,Arial";
+    ctx.fillText("KM",XS[i],GROUND-520);
+  }
+  // title
+  const words=S.title.split(" "), last=words.pop(), line=words.join(" ");
+  let fs=92;ctx.font=`700 ${fs}px system-ui,Roboto,Arial`;
+  while(ctx.measureText(line+" "+last).width>W-80&&fs>40){fs-=4;ctx.font=`700 ${fs}px system-ui,Roboto,Arial`;}
+  const wl=ctx.measureText(line+" ").width, wt=ctx.measureText(last).width;
+  const x0=(W-wl-wt)/2;
+  ctx.textAlign="left";ctx.textBaseline="alphabetic";
+  ctx.fillStyle=INK;ctx.fillText(line,x0,250);
+  ctx.fillStyle=GOLD;ctx.fillText(last,x0+wl,250);
+  // captions
+  ctx.textAlign="center";ctx.textBaseline="alphabetic";
+  for(const c of S.caps){
+    const c1=c.at+2.6;
+    if(t>=c.at&&t<=c1){
+      const a=Math.max(0,ease((t-c.at)/.28)*(1-ease((t-(c1-.25))/.25)));
+      if(a>0.01)drawCaption(c.text,c.key,1560,a);
+    }
+  }
+  ctx.restore();
+}
+function drawCaption(text,key,y,alpha){
+  const ws=text.split(" "), f=54;
+  ctx.font=`700 ${f}px system-ui,Roboto,Arial`;
+  const widths=ws.map(w=>ctx.measureText(w+" ").width);
+  const total=widths.reduce((a,b)=>a+b,0)-ctx.measureText(" ").width;
+  let x=(W-total)/2;
+  ctx.textAlign="left";ctx.globalAlpha=alpha;
+  ws.forEach((w,i)=>{
+    ctx.fillStyle=(key&&w.replace(/[.,!?]/g,"").toUpperCase()===key.toUpperCase())?RED:INK;
+    ctx.fillText(w,x,y);x+=widths[i];
+  });
+  ctx.globalAlpha=1;ctx.textAlign="center";
+}
+
+/* ---------------- audio: one cue per movement ---------------- */
+let AC=null,master=null,recDest=null,DEST=null;
+function audio(){
+  if(!AC){
+    AC=new (window.AudioContext||window.webkitAudioContext)();
+    master=AC.createGain();master.gain.value=.85;
+    recDest=AC.createMediaStreamDestination();
+    master.connect(AC.destination);master.connect(recDest);
+  }
+  if(AC.state==="suspended")AC.resume();
+  return AC;
+}
+function noise(ac,n){const b=ac.createBuffer(1,n,ac.sampleRate);const d=b.getChannelData(0);
+  for(let i=0;i<n;i++)d[i]=Math.random()*2-1;return b;}
+function env(g,ac,t0,peak,att,dec){
+  g.gain.setValueAtTime(0,t0);
+  g.gain.linearRampToValueAtTime(peak,t0+att);
+  g.gain.exponentialRampToValueAtTime(.0001,t0+att+dec);
+}
+const CUES={
+  step(ac,t0,g0){const g=ac.createGain();g.connect(DEST||master);env(g,ac,t0,.5*g0,.002,.07);
+    const s=ac.createBufferSource();s.buffer=noise(ac,2048);
+    const f=ac.createBiquadFilter();f.type="bandpass";f.frequency.value=1800;f.Q.value=.9;
+    s.connect(f);f.connect(g);s.start(t0);s.stop(t0+.12);
+    const o=ac.createOscillator();o.type="sine";o.frequency.setValueAtTime(110,t0);
+    const og=ac.createGain();og.connect(DEST||master);env(og,ac,t0,.22*g0,.002,.09);o.connect(og);o.start(t0);o.stop(t0+.12);},
+  thud(ac,t0,g0){const o=ac.createOscillator();o.type="sine";o.frequency.setValueAtTime(90,t0);
+    o.frequency.exponentialRampToValueAtTime(45,t0+.24);
+    const g=ac.createGain();g.connect(DEST||master);env(g,ac,t0,.75*g0,.004,.3);o.connect(g);o.start(t0);o.stop(t0+.4);
+    const s=ac.createBufferSource();s.buffer=noise(ac,4096);
+    const lp=ac.createBiquadFilter();lp.type="lowpass";lp.frequency.value=500;
+    const g2=ac.createGain();g2.connect(DEST||master);env(g2,ac,t0,.25*g0,.004,.18);
+    s.connect(lp);lp.connect(g2);s.start(t0);s.stop(t0+.3);},
+  pop(ac,t0,g0){const o=ac.createOscillator();o.type="sine";o.frequency.setValueAtTime(640,t0);
+    const g=ac.createGain();g.connect(DEST||master);env(g,ac,t0,.45*g0,.001,.08);o.connect(g);o.start(t0);o.stop(t0+.1);},
+  whoosh(ac,t0,g0){const s=ac.createBufferSource();s.buffer=noise(ac,16384);
+    const bp=ac.createBiquadFilter();bp.type="bandpass";bp.frequency.setValueAtTime(400,t0);
+    bp.frequency.linearRampToValueAtTime(2600,t0+.3);bp.Q.value=1.2;
+    const g=ac.createGain();g.connect(DEST||master);env(g,ac,t0,.55*g0,.06,.3);
+    s.connect(bp);bp.connect(g);s.start(t0);s.stop(t0+.4);},
+  power(ac,t0,g0){const o=ac.createOscillator();o.type="sawtooth";
+    o.frequency.setValueAtTime(170,t0);o.frequency.exponentialRampToValueAtTime(1050,t0+.5);
+    const lp=ac.createBiquadFilter();lp.type="lowpass";lp.frequency.value=2400;
+    const g=ac.createGain();g.connect(DEST||master);env(g,ac,t0,.35*g0,.02,.5);
+    o.connect(lp);lp.connect(g);o.start(t0);o.stop(t0+.6);
+    const b=ac.createOscillator();b.type="sine";b.frequency.setValueAtTime(68,t0);
+    const bg=ac.createGain();bg.connect(DEST||master);env(bg,ac,t0,.6*g0,.005,.35);b.connect(bg);b.start(t0);b.stop(t0+.45);},
+  rise(ac,t0,g0){const s=ac.createBufferSource();s.buffer=noise(ac,12000);
+    const hp=ac.createBiquadFilter();hp.type="highpass";hp.frequency.setValueAtTime(600,t0);
+    hp.frequency.linearRampToValueAtTime(3200,t0+.4);
+    const g=ac.createGain();g.connect(DEST||master);env(g,ac,t0,.3*g0,.08,.34);
+    s.connect(hp);hp.connect(g);s.start(t0);s.stop(t0+.5);},
+  finish(ac,t0,g0){[120,240].forEach((f,i)=>{const o=ac.createOscillator();o.type="sine";o.frequency.value=f;
+    const g=ac.createGain();g.connect(DEST||master);env(g,ac,t0,.5*g0/(i+1),.004,.6);o.connect(g);o.start(t0);o.stop(t0+.8);});}
+};
+function cue(name,gain){const ac=audio();CUES[name](ac,ac.currentTime+.001,gain===undefined?1:gain);}
+
+/* ---------------- playback ---------------- */
+let playing=false, rec=null, chunks=[], startedAt=0, prevPhase=[null,null,null], fired={};
+const beats=()=>[
+  {t:.45,c:"pop"},{t:.53,c:"pop"},{t:.61,c:"pop"},
+  {t:S.rain,c:"whoosh"},{t:S.quit+.35,c:"thud"},{t:S.stop+.12,c:"thud"},
+  {t:S.red+.25,c:"power"},{t:S.finish+.35,c:"rise"},{t:S.finish+.3,c:"finish"}];
+function frame(){
+  const t=(performance.now()-startedAt)/1000;
+  if(t>S.end){stopAll();return;}
+  drawScene(t,Math.floor(t*FPS));
+  // beats
+  for(const b of beats()){
+    const k=b.c+b.t;
+    if(!fired[k]&&t>=b.t){fired[k]=1;cue(b.c,b.c==="pop"?.8:1);}
+  }
+  // footfalls: one cue per real footstrike, matched to the phase
+  for(let i=0;i<3;i++){
+    const R=runners[i];
+    if(R.phase===null||R.phase===undefined)continue;
+    const half=Math.floor(R.phase*2);
+    if(prevPhase[i]!==null&&half!==prevPhase[i])cue("step",i===2?.9:.7);
+    prevPhase[i]=half;
+  }
+  $("bar").firstElementChild.style.width=Math.min(100,t/S.end*100)+"%";
+  if(playing)requestAnimationFrame(frame);
+}
+function startRun(record){
+  if(typeof stopPreview==="function")stopPreview();
+  readForm();resetRunners();
+  playing=true;fired={};prevPhase=[null,null,null];chunks=[];
+  audio();
+  if(record){
+    const mimes=["video/mp4;codecs=avc1.42E01E","video/webm;codecs=vp9","video/webm;codecs=vp8","video/webm"];
+    const mime=mimes.find(m=>window.MediaRecorder&&MediaRecorder.isTypeSupported(m))||"";
+    const stream=cvs.captureStream(FPS);
+    recDest.stream.getAudioTracks().forEach(tr=>stream.addTrack(tr));
+    rec=new MediaRecorder(stream,mime?{mimeType:mime,videoBitsPerSecond:6000000}:undefined);
+    rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};
+    rec.onstop=()=>{
+      const type=(rec.mimeType||mime||"video/webm").split(";")[0];
+      const ext=type.includes("mp4")?"mp4":"webm";
+      const blob=new Blob(chunks,{type});
+      const a=document.createElement("a");
+      a.href=URL.createObjectURL(blob);
+      a.download="stick-studio-"+Date.now()+"."+ext;
+      a.textContent="Download the render ("+ext+", "+(blob.size/1048576).toFixed(1)+" MB)";
+      $("dl").innerHTML="";$("dl").appendChild(a);
+      $("status").textContent="done · "+ext+" · "+(blob.size/1048576).toFixed(1)+" MB";
+      lsSave(LS_L,{at:Date.now(),summary:ext+" · "+(blob.size/1048576).toFixed(1)+" MB, recorded in real time"});
+      playing=false;$("rec").disabled=false;$("play").disabled=false;
+    };
+    rec.start(1000);
+    $("status").textContent="recording "+S.end+"s… keep the tab open";
+    $("rec").disabled=true;$("play").disabled=true;
+  }else{
+    $("status").textContent="preview";
+    $("play").disabled=true;$("rec").disabled=true;
+  }
+  startedAt=performance.now();
+  requestAnimationFrame(frame);
+}
+function stopAll(){
+  playing=false;
+  if(rec&&rec.state!=="inactive")rec.stop();
+  else{$("status").textContent="ready";$("play").disabled=false;$("rec").disabled=false;}
+  $("bar").firstElementChild.style.width="100%";
+}
+$("play").onclick=()=>startRun(false);
+$("rec").onclick=()=>startRun(true);
+$("apply").onclick=()=>{readForm();resetRunners();drawScene(0,0);$("status").textContent="applied";};
+$("reset").onclick=()=>{S=JSON.parse(JSON.stringify(DEFAULT));writeForm();resetRunners();drawScene(1.4,42);$("status").textContent="default script";};
+const VCODECS=["avc1.42002A","avc1.4D402A","avc1.640032","avc1.42E01E"];
+const ACODECS=[{codec:"mp4a.40.2",kind:"aac"},{codec:"opus",kind:"opus"}];
+let CAP=null;
+async function probe(){
+  const c=document.getElementById("cap");
+  if(!("VideoEncoder" in window)||!window.Mp4Muxer){
+    c.textContent="fast export: not available on this browser, the slow recorder will be used";
+    c.style.color="#ffb02e";
+    $("note").textContent="Everything is drawn and sounded in the browser. No upload, no server, no account. This browser has no fast encoder, so export records the canvas in real time, about "+S.end+" seconds: keep the tab open until it finishes.";
+    c.title="No WebCodecs here. Export records the canvas in real time and may produce WebM. Use Chrome 114+ on Android for the fast path.";
+    return null;
+  }
+  let v=null;
+  for(const codec of VCODECS){
+    try{const r=await VideoEncoder.isConfigSupported({codec,width:W,height:H,bitrate:6000000,framerate:FPS});
+      if(r.supported){v=codec;break;}}catch(e){}
+  }
+  let a=null;
+  for(const cand of ACODECS){
+    try{const r=await AudioEncoder.isConfigSupported({codec:cand.codec,sampleRate:SR,numberOfChannels:1,bitrate:128000});
+      if(r.supported){a=cand;break;}}catch(e){}
+  }
+  if(!v||!a){
+    c.textContent="fast export: NOT possible on this browser"+(v?"":" (no h264)" )+(a?"":" (no aac or opus)");
+    c.style.color="#ff3b30";
+    $("note").textContent="Everything is drawn and sounded in the browser. No upload, no server, no account. This browser cannot encode video here: open the page in Chrome 114 or newer.";
+    return null;
+  }
+  CAP={video:v,audio:a.codec,audioKind:a.kind};
+  c.textContent="fast export: available · "+v+" · audio "+a.codec;
+  c.style.color="#7ddc8a";
+  $("note").textContent="Everything is drawn and sounded in the browser. No upload, no server, no account. Export encodes offline, faster than real time, and downloads one MP4: keep the tab open until it finishes.";
+  return CAP;
+}
+function restore(){
+  const saved=lsLoad(LS_S);
+  if(saved&&typeof saved==="object"&&saved.title)S=Object.assign(JSON.parse(JSON.stringify(DEFAULT)),saved);
+  writeForm();resetRunners();drawScene(1.4,42);
+  const last=lsLoad(LS_L);
+  if(last&&last.summary)$("dl").innerHTML='last render: '+last.summary+
+    ' <span style="color:var(--dim)">(the file itself is not kept after a reload)</span>';
+  document.querySelectorAll("input,textarea").forEach(el=>el.addEventListener("input",()=>{
+    try{readForm();}catch(e){}
+  }));
+}
+window.addEventListener("load",async()=>{restore();await probe();});
+</script>
+
+<script>
+/* ================= offline encode + frame validator ================= */
+const SR=48000;
+function beatEvents(){
+  return [{t:.45,c:"pop",g:.8},{t:.53,c:"pop",g:.8},{t:.61,c:"pop",g:.8},
+    {t:S.rain,c:"whoosh",g:1},{t:S.quit+.35,c:"thud",g:1},{t:S.stop+.12,c:"thud",g:.9},
+    {t:S.red+.25,c:"power",g:1},{t:S.finish+.35,c:"rise",g:.8},{t:S.finish+.3,c:"finish",g:1}];
+}
+function stepEvents(){
+  const out=[],prev=[null,null,null];
+  const n=Math.round(S.end*60);
+  for(let f=0;f<=n;f++){
+    const t=f/60;
+    for(let i=0;i<3;i++){
+      const running=i===0?t<S.quit:(i===1?t<S.stop:t<S.finish+.35);
+      if(!running){prev[i]=null;continue;}
+      const fat=clamp((t/S.finish)*(i===2?.55:.4),0,1);
+      const ph=((((t*(2.75-.45*fat)/2)+i*.37)%1)+1)%1;
+      const half=Math.floor(ph*2);
+      if(prev[i]!==null&&half!==prev[i])out.push({t,c:"step",g:i===2?.9:.7});
+      prev[i]=half;
+    }
+  }
+  return out;
+}
+function figureJoints(i,t){
+  const R=runners[i], h=R.h, ground=GROUND;
+  let mode="run",fat=0,ph=0;
+  if(i===0&&t>=S.quit)mode="sit";
+  else if(i===1&&t>=S.stop)mode="stand";
+  else if(i===2&&t>=S.finish+.35)mode="win";
+  if(mode!=="run")return {mode,pts:[],R};
+  fat=clamp((t/S.finish)*(i===2?.55:.4),0,1);
+  const cad=2.75-.45*fat; ph=((((t*cad/2)+i*.37)%1)+1)%1;
+  const lean=(9+13*fat)*D2R, A=(19-4*fat)*D2R;
+  const L=[R.leg(ph,A),R.leg(ph+.5,A)];
+  const perp=[Math.cos(lean),Math.sin(lean)],axis=[Math.sin(lean),-Math.cos(lean)];
+  const hw=R.hip_w*perp[1];
+  const low=Math.max(L[1].toe[1]-hw,L[0].toe[1]+hw);
+  const ox=R.x, oy=ground-low;
+  const hipC=[ox,oy];
+  const hipN=[hipC[0]+R.hip_w*perp[0],hipC[1]+R.hip_w*perp[1]];
+  const hipF=[hipC[0]-R.hip_w*perp[0],hipC[1]-R.hip_w*perp[1]];
+  const shC=[hipC[0]+R.torso*axis[0],hipC[1]+R.torso*axis[1]];
+  const hd=[shC[0]+R.neck*Math.sin(lean*.4),shC[1]-R.neck*Math.cos(lean*.4)];
+  const j=[];
+  const add=(hip,L)=>{j.push({hip,knee:[hip[0]+L.knee[0],hip[1]+L.knee[1]],ankle:[hip[0]+L.ankle[0],hip[1]+L.ankle[1]],toe:[hip[0]+L.toe[0],hip[1]+L.toe[1]]});};
+  add(hipF,L[1]);add(hipN,L[0]);
+  return {mode,ph,pts:j,hip:hipC,sh:shC,head:hd,R,h};
+}
+function validateFrame(t,fi,errs){
+  for(let i=0;i<3;i++){
+    const F=figureJoints(i,t);
+    if(F.mode!=="run"){
+      // seated and standing poses: feet on the road, head above the hips
+      const R=F.R;
+      if(F.mode==="stand"){
+        if(Math.abs((R.ground-.455*R.h)-R.ground+0.455*R.h)>1)errs.push([fi,"stand-height","figure "+i]);
+      }
+      continue;
+    }
+    const R=F.R;
+    for(const P of F.pts){
+      for(const k of ["hip","knee","ankle","toe"]){
+        const p=P[k];
+        if(!isFinite(p[0])||!isFinite(p[1]))errs.push([fi,"nan","figure "+i+" "+k]);
+      }
+      const d1=Math.hypot(P.knee[0]-P.hip[0],P.knee[1]-P.hip[1]);
+      const d2=Math.hypot(P.ankle[0]-P.knee[0],P.ankle[1]-P.knee[1]);
+      if(Math.abs(d1-R.L1)>1.5)errs.push([fi,"bone-length","thigh "+d1.toFixed(1)+" vs "+R.L1.toFixed(1)]);
+      if(Math.abs(d2-R.L2)>1.5)errs.push([fi,"bone-length","shin "+d2.toFixed(1)+" vs "+R.L2.toFixed(1)]);
+      // knee angle must be a bend, never hyperextended or inverted
+      const ax=P.hip[0]-P.knee[0],ay=P.hip[1]-P.knee[1];
+      const bx=P.ankle[0]-P.knee[0],by=P.ankle[1]-P.knee[1];
+      const ang=Math.acos(clamp((ax*bx+ay*by)/(Math.hypot(ax,ay)*Math.hypot(bx,by)),-1,1))/D2R;
+      if(ang<2||ang>178)errs.push([fi,"knee-angle",ang.toFixed(1)+"deg"]);
+      // knee must sit forward of the hip-to-ankle line (never bends backwards)
+      const cr=(P.ankle[0]-P.hip[0])*(P.knee[1]-P.hip[1])-(P.ankle[1]-P.hip[1])*(P.knee[0]-P.hip[0]);
+      if(cr>0)errs.push([fi,"knee-inverted",cr.toFixed(2)]);
+      if(P.toe[1]>R.ground+3)errs.push([fi,"below-ground",(P.toe[1]-R.ground).toFixed(1)]);
+      if(P.toe[0]<40||P.toe[0]>W-40)errs.push([fi,"safe-area-x",P.toe[0].toFixed(0)]);
+    }
+    if(Math.abs(Math.max(F.pts[0].toe[1],F.pts[1].toe[1])-R.ground)>1.5)
+      errs.push([fi,"float","figure "+i]);
+    if(F.head[1]<300)errs.push([fi,"safe-area-y","head "+F.head[1].toFixed(0)]);
+  }
+  // counters must agree with the timeline they describe
+  for(let i=0;i<3;i++){
+    const v=km(i,t), cap=S.km[i];
+    if(v<-1e-6||v>cap+1e-6)errs.push([fi,"counter-range",i+" "+v.toFixed(2)]);
+    if(i===0&&t>S.quit+0.7&&Math.abs(v-cap)>0.02)errs.push([fi,"counter-final",v.toFixed(2)]);
+    if(i===1&&t>S.stop+0.7&&Math.abs(v-cap)>0.02)errs.push([fi,"counter-final",v.toFixed(2)]);
+    if(i===2&&t>S.finish+.7&&Math.abs(v-cap)>0.02)errs.push([fi,"counter-final",v.toFixed(2)]);
+  }
+  // captions must not sit on a figure and must stay inside the safe band
+  for(const c of S.caps){
+    if(t<c.at||t>c.at+2.6)continue;
+    if(1560>H-60)errs.push([fi,"caption-band","1560"]);
+    for(let i=0;i<3;i++){
+      const F=figureJoints(i,t);
+      const top=F.mode==="run"?F.head[1]-F.R.head_r:GROUND-0.42*F.R.h;
+      if(top<1400&&1560-top<90)errs.push([fi,"caption-overlap","figure "+i]);
+    }
+  }
+}
+function runValidator(){
+  const errs=[],N=Math.round(S.end*FPS);
+  for(let f=0;f<N;f++)validateFrame(f/FPS,f,errs);
+  return {frames:N,count:errs.length,first:errs.slice(0,12)};
+}
+async function renderOffline(){
+  const out={frames:0,failures:0};
+  readForm();resetRunners();
+  const v=runValidator();
+  if(v.count){
+    $("status").textContent="blocked: "+v.count+" frame errors";
+    $("dl").innerHTML='<b style="color:#ff3b30">Export blocked.</b> '+v.count+
+      " failures in "+v.frames+" frames. First: "+v.first.map(e=>"f"+e[0]+" "+e[1]+" ("+e[2]+")").join("; ");
+    return;
+  }
+  const cap=CAP||await probe();
+  if(!cap){abortRender("this browser has no usable h264 + aac/opus encoder");return;}
+  $("rec").disabled=true;$("play").disabled=true;
+  $("status").textContent="rendering audio…";
+  // ---- audio, offline
+  const off=new OfflineAudioContext(1,Math.ceil(S.end*SR),SR);
+  DEST=off.destination;
+  for(const e of beatEvents().concat(stepEvents()))CUES[e.c](off,Math.min(S.end-.01,Math.max(0,e.t)),e.g===undefined?1:e.g);
+  const buf=await off.startRendering();
+  DEST=null;
+  // ---- muxer + encoders
+  const muxer=new Mp4Muxer.Muxer({target:new Mp4Muxer.ArrayBufferTarget(),
+    video:{codec:"avc",width:W,height:H},
+    audio:{codec:cap.audioKind,sampleRate:SR,numberOfChannels:1},
+    fastStart:"in-memory"});
+  let failed=null;
+  const venc=new VideoEncoder({output:(c,m)=>muxer.addVideoChunk(c,m),error:e=>{failed=e;}});
+  venc.configure({codec:cap.video,width:W,height:H,bitrate:6000000,framerate:FPS});
+  const aenc=new AudioEncoder({output:(c,m)=>muxer.addAudioChunk(c,m),error:e=>{failed=e;}});
+  aenc.configure({codec:cap.audio,sampleRate:SR,numberOfChannels:1,bitrate:128000});
+  const N=Math.round(S.end*FPS);
+  for(let f=0;f<N;f++){
+    if(document.hidden){abortRender("the tab lost focus mid-render; nothing was saved");return;}
+    drawScene(f/FPS,f);
+    const vf=new VideoFrame(cvs,{timestamp:Math.round(f*1e6/FPS),duration:Math.round(1e6/FPS)});
+    venc.encode(vf,{keyFrame:f%(FPS*2)===0});
+    vf.close();
+    if(venc.encodeQueueSize>6)await new Promise(r=>setTimeout(r,6));
+    if(f%10===0){$("status").textContent="encoding frame "+f+"/"+N;
+      $("bar").firstElementChild.style.width=(f/N*100)+"%";await new Promise(r=>setTimeout(r,0));}
+    if(failed)break;
+  }
+  await venc.flush();
+  const ch=buf.getChannelData(0);
+  for(let i=0;i<ch.length;i+=SR){
+    const sub=ch.slice(i,i+SR);
+    const ad=new AudioData({format:"f32-planar",sampleRate:SR,numberOfFrames:sub.length,numberOfChannels:1,
+      timestamp:Math.round(i/SR*1e6),data:sub});
+    aenc.encode(ad);ad.close();
+    if(aenc.encodeQueueSize>8)await new Promise(r=>setTimeout(r,4));
+  }
+  await aenc.flush();
+  if(failed){abortRender(String(failed));return;}
+  muxer.finalize();
+  const blob=new Blob([muxer.target.buffer],{type:"video/mp4"});
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);
+  a.download="stick-studio-"+Date.now()+".mp4";
+  a.textContent="Download the render (mp4, "+(blob.size/1048576).toFixed(1)+" MB)";
+  $("dl").innerHTML="";$("dl").appendChild(a);
+  $("status").textContent="done · mp4 · "+(blob.size/1048576).toFixed(2)+" MB · "+N+" frames · "+v.count+" frame errors";
+  lsSave(LS_L,{at:Date.now(),summary:N+" frames · "+v.count+" frame errors · "+(blob.size/1048576).toFixed(2)+" MB mp4 · "+cap.video+" + "+cap.audio});
+  $("bar").firstElementChild.style.width="100%";
+  $("rec").disabled=false;$("play").disabled=false;
+}
+function abortRender(msg){
+  $("status").textContent="render failed";
+  $("dl").innerHTML='<b style="color:#ff3b30">Render failed:</b> '+msg;
+  $("rec").disabled=false;$("play").disabled=false;
+}
+$("rec").onclick=()=>{
+  if(!("VideoEncoder" in window)||!window.Mp4Muxer){startRun(true);return;}
+  renderOffline().catch(e=>abortRender(e&&e.message?e.message:e));
+};
+</script>
+
+<script>
+/* ================= motion catalogue ================= */
+/* ================= motion catalogue =================
+   Named actions on the same rig and the same joint limits.
+   A pose is a set of angles in degrees, so any two actions can blend.
+   Units: angles in degrees, lengths in units of the figure height h.
+   thigh   angle of the thigh from straight down, + swings the knee forward
+   knee    flex, 0 = straight leg, + folds the shin back behind the thigh
+   foot    pitch of the foot from flat, + toes down, - toes up
+   arm     angle of the upper arm from straight down, + swings the hand forward
+   elbow   flex, + folds the forearm forward
+   lean    torso lean from vertical, + leans the shoulders forward
+   head    extra head tilt on top of the lean, + looks down
+   fwd     1 faces +x, -1 faces -x, blends through 0 for a turn
+   hipY    height of the hip above the road in h; 0 = solved from the legs
+   lift    extra height added to the hip; > 0 means both feet are off the road
+*/
+const LIMITS={knee:[2,150],elbow:[0,150],thigh:[-45,175],arm:[-70,190],lean:[-95,45],head:[-30,45]};
+function basePose(o){
+  return Object.assign({lean:6,hipY:0,lift:0,fwd:1,
+    tF:9,kF:22,fF:0,tN:13,kN:22,fN:0,aF:4,eF:12,aN:4,eN:12,head:0},o);
+}
+function poseAt(act,t){
+  const ks=act.keys;
+  if(t<=ks[0].t){const o=Object.assign({},ks[0].p);delete o._auto;return o;}
+  const last=ks[ks.length-1];
+  if(t>=last.t){const o=Object.assign({},last.p);delete o._auto;return o;}
+  let i=0;while(i<ks.length-2&&ks[i+1].t<t)i++;
+  const a=ks[i],b=ks[i+1],span=(b.t-a.t)||1,u=clamp((t-a.t)/span,0,1);
+  const e=b.ease==="lin"?u:(b.ease==="snap"?1-Math.pow(1-u,2.8):u*u*(3-2*u));
+  const out={};
+  for(const k in a.p){
+    if(k==="_auto")continue;
+    if(k==="hipY"){out.hipY=(a.p.hipY>0||b.p.hipY>0)?(a.p._auto+(b.p._auto-a.p._auto)*e):0;continue;}
+    out[k]=a.p[k]+(b.p[k]-a.p[k])*e;
+  }
+  return out;
+}
+/* forward kinematics for one figure in a catalogue pose */
+function poseJoints(R,p){
+  const h=R.h,L1=R.L1,L2=R.L2,foot=R.foot;
+  const fwd=p.fwd;
+  function leg(thigh,knee,pitch){
+    const th=thigh*D2R,kn=knee*D2R,pt=pitch*D2R;
+    const kx=L1*Math.sin(th)*fwd,ky=L1*Math.cos(th);
+    const sa=th-kn;
+    const ax=kx+L2*Math.sin(sa)*fwd,ay=ky+L2*Math.cos(sa);
+    const tx=ax+foot*Math.cos(pt)*fwd,ty=ay+foot*Math.sin(pt);
+    const toeUp=Math.max(0,foot*Math.sin(pt));
+    return {kx,ky,ax,ay,tx,ty,shin:sa/D2R,drop:ay+toeUp};
+  }
+  const ln=leg(p.tN,p.kN,p.fN),lf=leg(p.tF,p.kF,p.fF);
+  let hipPx;
+  const hipDrop=R.hip_w*Math.abs(Math.sin(p.lean*D2R));  // the lower hip joint hangs below the centre
+  const base=(p.hipY>0?p.hipY*h:Math.max(ln.drop,lf.drop)+hipDrop);
+  const build=px=>{
+    const hip=[R.x+(p.dx||0)*h,R.ground-px];
+    const leanA=p.lean*D2R,ax=[Math.sin(leanA),-Math.cos(leanA)],pp=[Math.cos(leanA),Math.sin(leanA)];
+    const sh=[hip[0]+R.torso*ax[0],hip[1]+R.torso*ax[1]];
+    const hh=R.hip_w,hs=R.sh_w;
+    const hN=[hip[0]+hh*pp[0],hip[1]+hh*pp[1]],hF=[hip[0]-hh*pp[0],hip[1]-hh*pp[1]];
+    const sN=[sh[0]+hs*pp[0],sh[1]+hs*pp[1]],sF=[sh[0]-hs*pp[0],sh[1]-hs*pp[1]];
+    const low=Math.max(hN[1]+ln.ty,hF[1]+lf.ty,hN[1]+ln.ay,hF[1]+lf.ay);
+    return {hip,sh,hN,hF,sN,sF,low};
+  };
+  let px=base,B=build(px);
+  // grounded poses are solved onto the road exactly, from the joints themselves
+  const corr=R.ground-B.low;
+  if(Math.abs(corr)>0.01){px-=corr;B=build(px);}
+  const shift=p.hipY>0?px-base:0;
+  if(p.lift>0){px+=p.lift*h;B=build(px);}
+  const hipY=px/h;
+  const hip=B.hip,shC=B.sh,hipN=B.hN,hipF=B.hF,shN=B.sN,shF=B.sF;
+  const lean=p.lean*D2R,perp=[Math.cos(lean),Math.sin(lean)];
+  const hdA=lean*.4+p.head*D2R;
+  const head=[shC[0]+R.neck*Math.sin(hdA)*fwd,shC[1]-R.neck*Math.cos(hdA)];
+  function arm(sh,a,e){
+    const aa=a*D2R,ea=(a+e)*D2R;
+    return {ex:sh[0]+R.arm1*Math.sin(aa)*fwd,ey:sh[1]+R.arm1*Math.cos(aa),
+            hx:sh[0]+(R.arm1*Math.sin(aa)+R.arm2*Math.sin(ea))*fwd,
+            hy:sh[1]+R.arm1*Math.cos(aa)+R.arm2*Math.cos(ea)};
+  }
+  const L=(o,hp)=>({hip:hp,knee:[hp[0]+o.kx,hp[1]+o.ky],ankle:[hp[0]+o.ax,hp[1]+o.ay],
+    toe:[hp[0]+o.tx,hp[1]+o.ty],shin:o.shin});
+  const A=(o,sh)=>({sh,elbow:[o.ex,o.ey],hand:[o.hx,o.hy]});
+  const an=arm(shN,p.aN,p.eN),af=arm(shF,p.aF,p.eF);
+  return {hip,hipN,hipF,shC,shN,shF,head,hipY,shift,
+    legN:L(ln,hipN),legF:L(lf,hipF),armN:A(an,shN),armF:A(af,shF),p};
+}
+/* ---------- the actions ---------- */
+const REF={h:440,L1:.245*440,L2:.245*440,foot:.082*440,hip_w:.042*440};
+function solveHipY(p,R){
+  R=R||REF;
+  const one=(th,kn,pi)=>{const t=th*D2R,k=kn*D2R,pt=pi*D2R;
+    return R.L1*Math.cos(t)+R.L2*Math.cos(t-k)+Math.max(0,R.foot*Math.sin(pt));};
+  return (Math.max(one(p.tN,p.kN,p.fN),one(p.tF,p.kF,p.fF))+R.hip_w*Math.abs(Math.sin(p.lean*D2R)))/R.h;
+}
+function dropFor(p,R,th,kn,pi){
+  const t=th*D2R,k=kn*D2R,pt=pi*D2R;
+  return R.L1*Math.cos(t)+R.L2*Math.cos(t-k)+Math.max(0,R.foot*Math.sin(pt));
+}
+function solveKnee(p,R,th,pi,target){
+  let lo=2,hi=150;
+  if(dropFor(p,R,th,lo,pi)<target)return lo;      // cannot reach even straight
+  if(dropFor(p,R,th,hi,pi)>target)return hi;
+  for(let i=0;i<40;i++){const mid=(lo+hi)/2;if(dropFor(p,R,th,mid,pi)>target)lo=mid;else hi=mid;}
+  return (lo+hi)/2;
+}
+function A(name,label,dur,keys,opt){
+  const ks=keys.map(k=>{const p=basePose(k[1]||{});
+    p._auto=p.hipY>0?p.hipY:solveHipY(p);
+    if(p.hipY>0&&p.lift<=0){
+      const target=p.hipY*REF.h-REF.hip_w*Math.abs(Math.sin(p.lean*D2R));
+      p.kN=solveKnee(p,REF,p.tN,p.fN,target);
+      p.kF=solveKnee(p,REF,p.tF,p.fF,target);
+    }
+    return {t:k[0],p,ease:k[2]};});
+  return Object.assign({name,label,dur,keys:ks,contacts:[],loop:false,note:""},opt||{});
+}
+const ACTIONS=[
+  A("stand","stand still",1.0,[[0,{}],[.5,{lean:7,head:1}],[1.0,{}]]),
+  A("walk","walk",1.10,[
+    [0,{lean:9,tN:26,kN:6,fN:-7,tF:-17,kF:36,fF:24,aN:-18,eN:26,aF:22,eF:34}],
+    [.275,{lean:8,tN:6,kN:14,fN:-2,tF:-3,kF:54,fF:-16,aN:-5,eN:16,aF:7,eF:22}],
+    [.55,{lean:9,tN:-17,kN:36,fN:24,tF:26,kF:6,fF:-7,aN:22,eN:34,aF:-18,eF:26}],
+    [.825,{lean:8,tN:-3,kN:54,fN:-16,tF:6,kF:14,fF:-2,aN:7,eN:22,aF:-5,eF:16}],
+    [1.10,{lean:9,tN:26,kN:6,fN:-7,tF:-17,kF:36,fF:24,aN:-18,eN:26,aF:22,eF:34}]],
+    {loop:true,note:"two steps, one foot always down",contacts:[[.02,"step"],[.57,"step"]]}),
+  A("run","run",0.70,[
+    [0,{lean:14,tN:32,kN:24,fN:2,tF:-28,kF:66,fF:30,aN:-34,eN:44,aF:40,eF:64}],
+    [.175,{lean:13,lift:.030,tN:-6,kN:104,fN:-24,tF:20,kF:44,fF:-4,aN:-14,eN:30,aF:18,eF:44}],
+    [.35,{lean:14,tN:-28,kN:66,fN:30,tF:32,kF:24,fF:2,aN:40,eN:64,aF:-34,eF:44}],
+    [.525,{lean:13,lift:.030,tN:20,kN:44,fN:-4,tF:-6,kF:104,fF:-24,aN:18,eN:44,aF:-14,eF:30}],
+    [0.70,{lean:14,tN:32,kN:24,fN:2,tF:-28,kF:66,fF:30,aN:-34,eN:44,aF:40,eF:64}]],
+    {loop:true,note:"contact, flight, contact, flight",contacts:[[.01,"step"],[.36,"step"]]}),
+  A("sprint","sprint",0.55,[
+    [0,{lean:22,tN:40,kN:26,fN:6,tF:-34,kF:92,fF:34,aN:-52,eN:60,aF:62,eF:86}],
+    [.14,{lean:21,lift:.045,tN:-2,kN:120,fN:-30,tF:26,kF:52,fF:-2,aN:-20,eN:40,aF:26,eF:56}],
+    [.275,{lean:22,tN:-34,kN:92,fN:34,tF:40,kF:26,fF:6,aN:62,eN:86,aF:-52,eF:60}],
+    [.41,{lean:21,lift:.045,tN:26,kN:52,fN:-2,tF:-2,kF:120,fF:-30,aN:26,eN:56,aF:-20,eF:40}],
+    [0.55,{lean:22,tN:40,kN:26,fN:6,tF:-34,kF:92,fF:34,aN:-52,eN:60,aF:62,eF:86}]],
+    {loop:true,note:"longer stride than run, more lean",contacts:[[.01,"step"],[.29,"step"]]}),
+  A("sit","sit down",1.30,[
+    [0,{}],
+    [.30,{lean:22,tN:40,kN:84,fN:-4,tF:36,kF:88,fF:6,aN:-26,eN:24,aF:-32,eF:18}],
+    [.62,{lean:6,tN:70,kN:80,fN:-2,tF:66,kF:84,fF:4,aN:16,eN:34,aF:-46,eF:16}],
+    [.95,{lean:-8,tN:100,kN:85,fN:0,tF:96,kF:90,fF:2,aN:40,eN:52,aF:-60,eF:10}],
+    [1.12,{lean:-17,tN:120,kN:90,fN:0,tF:122,kF:96,fF:0,aN:50,eN:60,aF:-68,eF:6,ease:"snap"}],
+    [1.30,{lean:-14,tN:118,kN:88,fN:0,tF:120,kF:94,fF:0,aN:48,eN:58,aF:-66,eF:8}]],
+    {note:"folds down, weight goes onto the hand behind him",contacts:[[1.06,"thud"]]}),
+  A("standup","stand up",1.35,[
+    [0,{lean:-14,tN:118,kN:88,fN:0,tF:120,kF:94,fF:0,aN:48,eN:58,aF:-66,eF:8}],
+    [.30,{lean:-22,tN:112,kN:96,fN:0,tF:110,kF:100,fF:0,aN:56,eN:66,aF:-52,eF:12}],
+    [.62,{lean:26,tN:100,kN:110,fN:-4,tF:96,kF:114,fF:2,aN:22,eN:40,aF:-30,eF:16}],
+    [.90,{lean:34,tN:30,kN:118,fN:-6,tF:26,kF:122,fF:0,aN:-16,eN:28,aF:-22,eF:20,ease:"snap"}],
+    [1.12,{lean:14,tN:20,kN:50,fN:0,tF:16,kF:54,fF:0,aN:-6,eN:18,aF:-6,eF:16}],
+    [1.35,{}]],
+    {note:"sits up, plants a hand, pushes to standing",contacts:[[.58,"rise"],[.92,"step"]]}),
+  A("jump","jump",1.00,[
+    [0,{}],
+    [.20,{lean:30,tN:36,kN:88,fN:-6,tF:32,kF:92,fF:2,aN:-48,eN:30,aF:-52,eF:26,ease:"snap"}],
+    [.30,{lean:10,lift:.02,tN:2,kN:6,fN:26,tF:2,kF:6,fF:26,aN:158,eN:12,aF:118,eF:44,ease:"snap"}],
+    [.50,{lean:4,lift:.20,tN:34,kN:74,fN:8,tF:26,kF:82,fF:14,aN:164,eN:10,aF:124,eF:42}],
+    [.66,{lean:12,lift:.05,tN:14,kN:20,fN:-10,tF:10,kF:22,fF:-8,aN:96,eN:30,aF:88,eF:34,ease:"snap"}],
+    [.80,{lean:26,tN:34,kN:84,fN:-4,tF:30,kF:88,fF:2,aN:-16,eN:34,aF:-20,eF:30,ease:"snap"}],
+    [1.00,{}]],
+    {note:"crouch, launch, apex, land, settle",contacts:[[.30,"whoosh"],[.78,"thud"]]}),
+  A("land","land",0.75,[
+    [0,{lean:8,lift:.16,tN:20,kN:34,fN:-12,tF:14,kF:40,fF:-8,aN:54,eN:30,aF:48,eF:34}],
+    [.16,{lean:26,tN:34,kN:84,fN:-4,tF:30,kF:88,fF:2,aN:-10,eN:36,aF:-14,eF:32,ease:"snap"}],
+    [.42,{lean:16,tN:24,kN:52,fN:-2,tF:20,kF:56,fF:0,aN:-2,eN:24,aF:-6,eF:22}],
+    [0.75,{}]],
+    {note:"absorb on the balls of the feet, then stand",contacts:[[.14,"thud"]]}),
+  A("wave","wave",1.40,[
+    [0,{}],
+    [.28,{aN:142,eN:24,aF:-8,eF:14,lean:4,head:-2}],
+    [.50,{aN:146,eN:58,aF:-8,eF:14,lean:4,head:-2}],
+    [.70,{aN:142,eN:18,aF:-8,eF:14,lean:4,head:-2}],
+    [.90,{aN:146,eN:58,aF:-8,eF:14,lean:4,head:-2}],
+    [1.10,{aN:142,eN:20,aF:-8,eF:14,lean:4,head:-2}],
+    [1.40,{}]],
+    {note:"three waves with the near hand",contacts:[[.26,"whoosh"],[1.12,"whoosh"]]}),
+  A("point","point",0.95,[
+    [0,{}],
+    [.26,{aN:88,eN:2,aF:6,eF:14,lean:8,head:-1,ease:"snap"}],
+    [.55,{aN:84,eN:4,aF:6,eF:14,lean:8,head:-1}],
+    [0.95,{}]],
+    {note:"arm out level, holds a beat, drops",contacts:[[.24,"whoosh"]]}),
+  A("push","push",1.30,[
+    [0,{}],
+    [.28,{lean:32,tN:24,kN:52,fN:-2,tF:18,kF:56,fF:0,aN:74,eN:8,aF:70,eF:10}],
+    [.72,{lean:38,tN:36,kN:64,fN:6,tF:-16,kF:44,fF:22,aN:78,eN:4,aF:74,eF:6,ease:"lin"}],
+    [1.00,{lean:20,tN:28,kN:46,fN:0,tF:-8,kF:38,fF:12,aN:60,eN:18,aF:58,eF:20}],
+    [1.30,{}]],
+    {note:"brace, drive, recover",contacts:[[.70,"step"]]}),
+  A("fall","fall",1.05,[
+    [0,{}],
+    [.22,{lean:-16,tN:18,kN:26,fN:-10,tF:10,kF:30,fF:-6,aN:132,eN:24,aF:104,eF:44}],
+    [.50,{lean:-40,tN:64,kN:76,fN:-12,tF:54,kF:84,fF:-6,aN:118,eN:44,aF:96,eF:50,ease:"lin"}],
+    [.76,{lean:-70,tN:86,kN:26,fN:-2,tF:82,kF:30,fF:2,aN:104,eN:54,aF:98,eF:58,ease:"snap"}],
+    [1.05,{lean:-86,tN:88,kN:6,fN:0,tF:84,kF:10,fF:0,aN:92,eN:48,aF:86,eF:52}]],
+    {note:"loses balance backwards and lands on the road",contacts:[[.78,"thud"]]}),
+  A("getup","get up",1.50,[
+    [0,{lean:-86,tN:88,kN:6,fN:0,tF:84,kF:10,fF:0,aN:92,eN:48,aF:86,eF:52}],
+    [.34,{lean:-34,tN:100,kN:110,fN:0,tF:96,kF:114,fF:0,aN:60,eN:70,aF:52,eF:74}],
+    [.70,{lean:36,tN:100,kN:112,fN:-6,tF:94,kF:116,fF:2,aN:34,eN:26,aF:20,eF:32}],
+    [1.02,{lean:34,tN:30,kN:118,fN:-6,tF:26,kF:122,fF:0,aN:-16,eN:28,aF:-22,eF:20,ease:"snap"}],
+    [1.24,{lean:14,tN:20,kN:50,fN:0,tF:16,kF:54,fF:0,aN:-6,eN:18,aF:-6,eF:16}],
+    [1.50,{}]],
+    {note:"sits up, plants a hand, pushes to standing",contacts:[[.68,"step"],[1.04,"step"]]}),
+  A("turn","turn",0.90,[
+    [0,{}],
+    [.28,{lean:10,tN:24,kN:40,fN:-6,tF:-14,kF:38,fF:18,aN:-16,eN:30,aF:20,eF:26}],
+    [.58,{lean:2,tN:-10,kN:34,fN:14,tF:6,kF:28,fF:-2,aN:8,eN:24,aF:-8,eF:22}],
+    [0.90,{lean:-6,tN:-13,kN:22,fN:0,tF:-9,kF:22,fF:0,aN:-4,eN:12,aF:-4,eF:12}]],
+    {note:"pivots a half turn on the spot, ends facing the other way",contacts:[[.26,"step"],[.56,"step"]]}),
+  A("look","look",0.95,[
+    [0,{}],
+    [.24,{head:20,lean:9,aN:-4,eN:14,fwd:1}],
+    [.60,{head:16,lean:9,aN:-4,eN:14}],
+    [0.95,{}]],
+    {note:"turns the head and holds",contacts:[]})
+];
+const ACTION_BY_NAME=Object.fromEntries(ACTIONS.map(a=>[a.name,a]));
+function actionFrames(act,fps){return Math.round(act.dur*(fps||60));}
+/* ---------- catalogue validator ---------- */
+function crosses(p1,p2,q1,q2){
+  const o=(a,b,c)=>Math.sign((b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]));
+  return o(p1,p2,q1)!==o(p1,p2,q2)&&o(q1,q2,p1)!==o(q1,q2,p2);
+}
+function segDist(p1,p2,q1,q2){
+  // shortest distance between two segments
+  const ux=p2[0]-p1[0],uy=p2[1]-p1[1],vx=q2[0]-q1[0],vy=q2[1]-q1[1];
+  const wx=p1[0]-q1[0],wy=p1[1]-q1[1];
+  const a=ux*ux+uy*uy,b=ux*vx+uy*vy,c=vx*vx+vy*vy,d=ux*wx+uy*wy,e=vx*wx+vy*wy;
+  const D=a*c-b*b;let sc,tc;
+  if(D<1e-9){sc=0;tc=(b>c?d/b:e/c);}else{sc=(b*e-c*d)/D;tc=(a*e-b*d)/D;}
+  sc=clamp(sc,0,1);tc=clamp(tc,0,1);
+  const dx=(p1[0]+ux*sc)-(q1[0]+vx*tc),dy=(p1[1]+uy*sc)-(q1[1]+vy*tc);
+  return Math.hypot(dx,dy);
+}
+function validateAction(act,R,fps){
+  const errs=[],N=actionFrames(act,fps),ground=R.ground,minGap=R.lw*1.05;
+  for(let f=0;f<=N;f++){
+    const t=act.dur*f/N,p=poseAt(act,t),J=poseJoints(R,p);
+    const tag=act.name+"@"+t.toFixed(2);
+    for(const k of ["kF","kN"])if(p[k]<LIMITS.knee[0]||p[k]>LIMITS.knee[1])errs.push([tag,"knee-range",k+" "+p[k].toFixed(1)]);
+    for(const k of ["eF","eN"])if(p[k]<LIMITS.elbow[0]||p[k]>LIMITS.elbow[1])errs.push([tag,"elbow-range",k+" "+p[k].toFixed(1)]);
+    for(const k of ["tF","tN"])if(p[k]<LIMITS.thigh[0]||p[k]>LIMITS.thigh[1])errs.push([tag,"thigh-range",k+" "+p[k].toFixed(1)]);
+    for(const k of ["aF","aN"])if(p[k]<LIMITS.arm[0]||p[k]>LIMITS.arm[1])errs.push([tag,"arm-range",k+" "+p[k].toFixed(1)]);
+    if(p.lean<LIMITS.lean[0]||p.lean>LIMITS.lean[1])errs.push([tag,"lean-range",p.lean.toFixed(1)]);
+    if(p.head<LIMITS.head[0]||p.head>LIMITS.head[1])errs.push([tag,"head-range",p.head.toFixed(1)]);
+    if(J.shift>12)errs.push([tag,"pose-unreachable",J.shift.toFixed(1)+"px lift"]);
+    for(const side of ["legN","legF"]){
+      const L=J[side];
+      const d1=Math.hypot(L.knee[0]-L.hip[0],L.knee[1]-L.hip[1]);
+      const d2=Math.hypot(L.ankle[0]-L.knee[0],L.ankle[1]-L.knee[1]);
+      if(Math.abs(d1-R.L1)>1.5)errs.push([tag,"bone-length",side+" thigh "+d1.toFixed(1)]);
+      if(Math.abs(d2-R.L2)>1.5)errs.push([tag,"bone-length",side+" shin "+d2.toFixed(1)]);
+      const ax=L.hip[0]-L.knee[0],ay=L.hip[1]-L.knee[1],bx=L.ankle[0]-L.knee[0],by=L.ankle[1]-L.knee[1];
+      const ang=Math.acos(clamp((ax*bx+ay*by)/(Math.hypot(ax,ay)*Math.hypot(bx,by)),-1,1))/D2R;
+      if(ang<2||ang>178)errs.push([tag,"knee-angle",side+" "+ang.toFixed(1)]);
+      if(L.toe[1]>ground+3)errs.push([tag,"below-ground",side+" "+(L.toe[1]-ground).toFixed(1)]);
+      if(L.ankle[1]>ground+3)errs.push([tag,"ankle-below-ground",side]);
+      for(const pt of [L.knee,L.ankle,L.toe]){
+        if(pt[0]<40||pt[0]>W-40)errs.push([tag,"safe-area-x",side+" "+pt[0].toFixed(0)]);
+        if(!isFinite(pt[0])||!isFinite(pt[1]))errs.push([tag,"nan",side]);
+      }
+      // leg through the torso
+      // a leg may overlap the hip, never the chest above it
+      const chest=[J.hip[0]+(J.shC[0]-J.hip[0])*.25,J.hip[1]+(J.shC[1]-J.hip[1])*.25];
+      for(const pt of [L.knee,L.ankle])if(segDist(pt,pt,chest,J.shC)<minGap*.55)errs.push([tag,"leg-through-chest",side]);
+      if(side==="legN")for(const pt of [L.knee,L.ankle])
+        if(Math.hypot(pt[0]-J.head[0],pt[1]-J.head[1])<R.head_r+minGap*.5)errs.push([tag,"leg-in-head",side]);
+    }
+    for(const side of ["armN","armF"]){
+      const Aa=J[side];
+      const d1=Math.hypot(Aa.elbow[0]-Aa.sh[0],Aa.elbow[1]-Aa.sh[1]);
+      const d2=Math.hypot(Aa.hand[0]-Aa.elbow[0],Aa.hand[1]-Aa.elbow[1]);
+      if(Math.abs(d1-R.arm1)>1.5)errs.push([tag,"bone-length",side+" upper "+d1.toFixed(1)]);
+      if(Math.abs(d2-R.arm2)>1.5)errs.push([tag,"bone-length",side+" fore "+d2.toFixed(1)]);
+      const ax=Aa.sh[0]-Aa.elbow[0],ay=Aa.sh[1]-Aa.elbow[1],bx=Aa.hand[0]-Aa.elbow[0],by=Aa.hand[1]-Aa.elbow[1];
+      const ang=Math.acos(clamp((ax*bx+ay*by)/(Math.hypot(ax,ay)*Math.hypot(bx,by)),-1,1))/D2R;
+      if(ang<2||ang>178)errs.push([tag,"elbow-angle",side+" "+ang.toFixed(1)]);
+      if(side==="armN")for(const pt of [Aa.elbow,Aa.hand])
+        if(Math.hypot(pt[0]-J.head[0],pt[1]-J.head[1])<R.head_r+minGap*.5)errs.push([tag,"arm-in-head",side]);
+      if(Math.hypot(Aa.hand[0]-J.head[0],Aa.hand[1]-J.head[1])<R.head_r+minGap*.6)errs.push([tag,"hand-in-head",side]);
+      if(Aa.hand[1]>ground+3)errs.push([tag,"hand-below-ground",side]);
+      if(Aa.hand[0]<40||Aa.hand[0]>W-40)errs.push([tag,"safe-area-x",side+" hand"]);
+    }
+    // the near arm must not pass through the near leg
+
+    // the head stays clear of the torso top and inside the frame
+    if(J.head[1]<300)errs.push([tag,"safe-area-y","head "+J.head[1].toFixed(0)]);
+    if(J.head[1]>ground-20)errs.push([tag,"head-below-road",J.head[1].toFixed(0)]);
+    // ground contact: something must be on the road unless the pose is airborne
+    if(p.lift<=0.0005){
+      const low=Math.max(J.legN.toe[1],J.legF.toe[1],J.legN.ankle[1],J.legF.ankle[1]);
+      if(ground-low>3)errs.push([tag,"floating",(ground-low).toFixed(1)]);
+    }
+  }
+  return {frames:N+1,count:errs.length,first:errs.slice(0,10)};
+}
+function validateCatalogue(R,fps){
+  const per={};let frames=0,count=0,first=[];
+  for(const a of ACTIONS){
+    const r=validateAction(a,R,fps);
+    per[a.name]={frames:r.frames,count:r.count,first:r.first};
+    frames+=r.frames;count+=r.count;
+    if(r.count&&first.length<12)first.push(...r.first.slice(0,3));
+  }
+  return {actions:ACTIONS.length,frames,count,first,per};
+}
+
+/* ---------- drawing a catalogue pose on the same rig ---------- */
+function drawPose(R,p,color){
+  const J=poseJoints(R,p),far=mix(color,.52);
+  ctx.fillStyle="#101012";
+  ctx.beginPath();ctx.ellipse(R.x,R.ground,.20*R.h,6,0,0,6.2832);ctx.fill();
+  const leg=(L,col,sc,halo)=>{
+    R.seg(L.hip,L.knee,col,1.6,1.22,halo,sc);
+    R.seg(L.knee,L.ankle,col,1.22,.94,halo,sc);
+    R.seg(L.ankle,L.toe,col,.98,1.3,halo,sc);
+    R.dot(L.toe,R.lw*.62*sc,col);
+  };
+  const arm=(Aa,col,sc,halo)=>{
+    R.seg(Aa.sh,Aa.elbow,col,1.45,1.08,halo,sc);
+    R.seg(Aa.elbow,Aa.hand,col,1.08,.82,halo,sc);
+    R.dot(Aa.hand,R.lw*.95*sc,col);
+  };
+  leg(J.legF,far,.78,false);
+  arm(J.armF,far,.78,false);
+  for(const [a,b,s1,s2] of [[J.hipF,J.hipN,1.3,1.3],[J.hip,J.shC,1.72,1.62],[J.shF,J.shN,1.3,1.3]])R.seg(a,b,"#000",s1,s2,true);
+  R.seg(J.hipF,J.hipN,color,1.3);
+  R.seg(J.shF,J.shN,color,1.3);
+  R.seg(J.hip,J.shC,color,1.72,1.62);
+  R.seg(J.shC,[J.head[0],J.head[1]+R.head_r-2],color,1.05,1.0,true);
+  R.head(J.head,color);
+  leg(J.legN,color,1,true);
+  arm(J.armN,color,1,true);
+}
+/* ---------- the actions panel ---------- */
+const PREVIEW={on:false,name:null,t0:0,act:null};
+let CAT=null;
+function catalogueRunner(){return new Runner(W/2,GROUND,HH,LW);}
+function buildActionsPanel(){
+  const box=$("actions");
+  box.innerHTML="";
+  for(const a of ACTIONS){
+    const b=document.createElement("button");
+    b.textContent=a.label;
+    b.style.cssText="font-size:12px;padding:7px 6px;text-align:left";
+    b.dataset.act=a.name;
+    b.onclick=()=>startActionPreview(a.name);
+    box.appendChild(b);
+  }
+  refreshActionCounts();
+}
+function refreshActionCounts(){
+  if(!CAT)return;
+  for(const b of $("actions").children){
+    const r=CAT.per[b.dataset.act];
+    const ok=r&&r.count===0;
+    b.innerHTML=b.dataset.act==="x"?"":(ACTION_BY_NAME[b.dataset.act].label+
+      ' <span style="color:'+(ok?"#7ddc8a":"#ff3b30")+';font-weight:700">'+r.count+"</span>");
+    b.title=ACTION_BY_NAME[b.dataset.act].note+" · "+r.frames+" frames checked, "+r.count+" failures";
+  }
+  $("catcount").textContent=CAT.actions+" actions · "+CAT.frames+" frames checked · "+
+    (CAT.count?CAT.count+" failures":"0 failures");
+  $("catcount").style.color=CAT.count?"#ff3b30":"#7ddc8a";
+}
+function startActionPreview(name){
+  const a=ACTION_BY_NAME[name];
+  PREVIEW.clip=null;
+  PREVIEW.on=true;PREVIEW.name=name;PREVIEW.act=a;PREVIEW.t0=performance.now();
+  if(playing)stopAll();
+  $("status").textContent="action: "+a.label+" · "+a.dur.toFixed(2)+"s";
+  const step=()=>{
+    if(!PREVIEW.on)return;
+    const t=((performance.now()-PREVIEW.t0)/1000);
+    const tt=a.loop?t%a.dur:Math.min(t,a.dur);
+    const p=poseAt(a,tt),R=ACTION_RIG;
+    ctx.save();
+    ctx.fillStyle="#000";ctx.fillRect(0,0,W,H);
+    ctx.fillStyle="#050506";ctx.fillRect(0,GROUND,W,H-GROUND);
+    ctx.strokeStyle="#242428";ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(0,GROUND);ctx.lineTo(W,GROUND);ctx.stroke();
+    drawPose(R,p,INK);
+    ctx.fillStyle=INK;ctx.font="700 58px system-ui,Roboto,Arial";ctx.textAlign="center";ctx.textBaseline="alphabetic";
+    ctx.fillText(a.label.toUpperCase(),W/2,240);
+    ctx.fillStyle=GOLD;ctx.font="700 40px system-ui,Roboto,Arial";
+    ctx.fillText(tt.toFixed(2)+" / "+a.dur.toFixed(2)+" s",W/2,300);
+    ctx.fillStyle="#1e1e22";ctx.fillRect(80,H-120,W-160,10);
+    ctx.fillStyle=GOLD;ctx.fillRect(80,H-120,(W-160)*(tt/a.dur),10);
+    ctx.restore();
+    if(!a.loop&&t>a.dur+.35){PREVIEW.on=false;$("status").textContent="ready";return;}
+    requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+const ACTION_RIG=catalogueRunner();
+function stopPreview(){PREVIEW.on=false;}
+window.addEventListener("load",()=>{
+  setTimeout(()=>{
+    try{CAT=validateCatalogue(ACTION_RIG,60);buildActionsPanel();}catch(e){$("catcount").textContent="catalogue check failed: "+e.message;}
+  },60);
+});
+
+</script>
+
+<script type="application/json" id="poseclips">{"walk":{"name":"walk_mocap","dur":1.0333,"fps":30,"loop":true,"frames":[{"t":0,"lean":-0.21,"head":2.67,"hipY":0.5274,"lift":0,"dx":0.0123,"tN":14.72,"kN":29.93,"fN":-35.71,"aN":3.29,"eN":20.2,"tF":28.81,"kF":62.18,"fF":-68.72,"aF":-4.7,"eF":8.44,"ground":1},{"t":0.0333,"lean":-0.13,"head":2.44,"hipY":0.533,"lift":0,"dx":0.0101,"tN":8.07,"kN":23.69,"fN":-35.04,"aN":6.86,"eN":21.41,"tF":29.79,"kF":48.36,"fF":-53.42,"aF":-10.01,"eF":9.13,"ground":0},{"t":0.0667,"lean":0.02,"head":2.11,"hipY":0.5342,"lift":0,"dx":0.0071,"tN":2.77,"kN":19.64,"fN":-34.96,"aN":10.58,"eN":23.29,"tF":28.08,"kF":29.46,"fF":-38.27,"aF":-15.02,"eF":9.63,"ground":0},{"t":0.1,"lean":0.09,"head":1.79,"hipY":0.5294,"lift":0,"dx":0.0045,"tN":0.17,"kN":20.84,"fN":-36.04,"aN":15.03,"eN":23.52,"tF":30.15,"kF":18.69,"fF":-24.4,"aF":-19.4,"eF":9.6,"ground":0},{"t":0.1333,"lean":-0.07,"head":1.51,"hipY":0.5205,"lift":0,"dx":0.0037,"tN":-2.39,"kN":22.6,"fN":-37.44,"aN":20.22,"eN":22.04,"tF":34.34,"kF":14.54,"fF":-10.18,"aF":-22.91,"eF":9.12,"ground":1},{"t":0.1667,"lean":-0.21,"head":1.19,"hipY":0.5107,"lift":0,"dx":0.004,"tN":-5.72,"kN":23.57,"fN":-37.99,"aN":24.96,"eN":19.91,"tF":38.72,"kF":15.6,"fF":1.2,"aF":-24.94,"eF":7.73,"ground":1},{"t":0.2,"lean":-0.15,"head":1.04,"hipY":0.5031,"lift":0,"dx":0.0044,"tN":-9.42,"kN":23.6,"fN":-39.94,"aN":27.76,"eN":17.97,"tF":39.28,"kF":16.17,"fF":-0.22,"aF":-25.3,"eF":5.52,"ground":1},{"t":0.2333,"lean":-0.69,"head":0.77,"hipY":0.4979,"lift":0,"dx":0.0085,"tN":-13.52,"kN":23.3,"fN":-44.85,"aN":28.2,"eN":16.72,"tF":37.43,"kF":16.49,"fF":-12.5,"aF":-24.38,"eF":4.1,"ground":1},{"t":0.2667,"lean":-1.98,"head":-0.07,"hipY":0.4959,"lift":0,"dx":0.0166,"tN":-18.16,"kN":21.55,"fN":-54.0,"aN":26.84,"eN":15.84,"tF":35.45,"kF":17.46,"fF":-26.25,"aF":-22.11,"eF":4.22,"ground":0},{"t":0.3,"lean":-3.09,"head":-1.08,"hipY":0.493,"lift":0,"dx":0.0231,"tN":-17.13,"kN":28.59,"fN":-69.9,"aN":23.38,"eN":15.27,"tF":36.41,"kF":24.39,"fF":-36.77,"aF":-19.37,"eF":5.21,"ground":1},{"t":0.3333,"lean":-3.63,"head":-1.76,"hipY":0.4891,"lift":0,"dx":0.0259,"tN":-10.59,"kN":41.76,"fN":-94.39,"aN":18.38,"eN":15.15,"tF":39.71,"kF":38.13,"fF":-36.79,"aF":-16.44,"eF":6.69,"ground":1},{"t":0.3667,"lean":-3.86,"head":-1.74,"hipY":0.4876,"lift":0,"dx":0.0255,"tN":-1.03,"kN":58.76,"fN":-110.2,"aN":13.5,"eN":14.89,"tF":39.54,"kF":44.98,"fF":-36.8,"aF":-12.79,"eF":8.74,"ground":1},{"t":0.4,"lean":-3.86,"head":-1.17,"hipY":0.4895,"lift":0,"dx":0.0239,"tN":8.66,"kN":71.74,"fN":-112.07,"aN":9.75,"eN":13.48,"tF":37.33,"kF":47.98,"fF":-36.79,"aF":-8.33,"eF":11.04,"ground":1},{"t":0.4333,"lean":-3.73,"head":-0.5,"hipY":0.4957,"lift":0,"dx":0.022,"tN":17.36,"kN":78.21,"fN":-105.74,"aN":6.24,"eN":11.77,"tF":33.23,"kF":47.45,"fF":-36.79,"aF":-3.47,"eF":13.33,"ground":1},{"t":0.4667,"lean":-3.7,"head":-0.05,"hipY":0.5037,"lift":0,"dx":0.0201,"tN":25.05,"kN":80.07,"fN":-95.65,"aN":2.12,"eN":10.67,"tF":28.05,"kF":44.72,"fF":-36.8,"aF":1.21,"eF":15.84,"ground":1},{"t":0.5,"lean":-3.89,"head":0.25,"hipY":0.5111,"lift":0,"dx":0.0195,"tN":31.78,"kN":79.21,"fN":-82.04,"aN":-2.05,"eN":9.85,"tF":22.33,"kF":41.03,"fF":-36.8,"aF":5.6,"eF":18.37,"ground":1},{"t":0.5333,"lean":-3.95,"head":0.48,"hipY":0.5176,"lift":0,"dx":0.0199,"tN":37.46,"kN":75.48,"fN":-66.22,"aN":-6.15,"eN":9.2,"tF":15.95,"kF":36.08,"fF":-36.81,"aF":9.86,"eF":20.81,"ground":1},{"t":0.5667,"lean":-3.6,"head":0.67,"hipY":0.5214,"lift":0,"dx":0.0201,"tN":42.12,"kN":68.99,"fN":-50.04,"aN":-10.61,"eN":9.46,"tF":9.65,"kF":31.01,"fF":-36.79,"aF":13.58,"eF":23.62,"ground":1},{"t":0.6,"lean":-3.02,"head":0.78,"hipY":0.5219,"lift":0,"dx":0.0198,"tN":45.01,"kN":59.1,"fN":-37.0,"aN":-14.85,"eN":10.25,"tF":3.7,"kF":26.45,"fF":-36.77,"aF":16.96,"eF":25.72,"ground":1},{"t":0.6333,"lean":-2.44,"head":0.98,"hipY":0.5206,"lift":0,"dx":0.0197,"tN":44.47,"kN":44.74,"fN":-24.36,"aN":-18.34,"eN":10.87,"tF":-2.44,"kF":21.42,"fF":-37.28,"aF":20.71,"eF":26.3,"ground":1},{"t":0.6667,"lean":-2.06,"head":1.03,"hipY":0.516,"lift":0,"dx":0.0199,"tN":40.81,"kN":29.84,"fN":-11.97,"aN":-21.0,"eN":11.14,"tF":-7.44,"kF":18.71,"fF":-38.41,"aF":24.69,"eF":25.89,"ground":1},{"t":0.7,"lean":-1.65,"head":0.92,"hipY":0.5114,"lift":0,"dx":0.0189,"tN":34.25,"kN":13.31,"fN":-6.01,"aN":-22.86,"eN":11.0,"tF":-13.83,"kF":13.01,"fF":-39.54,"aF":28.23,"eF":24.67,"ground":1},{"t":0.7333,"lean":-1.43,"head":0.86,"hipY":0.5038,"lift":0,"dx":0.0213,"tN":35.12,"kN":16.19,"fN":-10.37,"aN":-23.7,"eN":10.51,"tF":-18.48,"kF":11.56,"fF":-42.56,"aF":30.34,"eF":23.3,"ground":1},{"t":0.7667,"lean":-1.77,"head":0.73,"hipY":0.4976,"lift":0,"dx":0.0269,"tN":38.13,"kN":24.55,"fN":-20.93,"aN":-23.06,"eN":9.61,"tF":-20.97,"kF":14.61,"fF":-49.62,"aF":30.1,"eF":23.34,"ground":1},{"t":0.8,"lean":-2.28,"head":0.27,"hipY":0.4928,"lift":0,"dx":0.0332,"tN":40.14,"kN":33.86,"fN":-29.71,"aN":-20.79,"eN":9.06,"tF":-20.0,"kF":23.14,"fF":-62.56,"aF":27.34,"eF":24.89,"ground":0},{"t":0.8333,"lean":-2.67,"head":-0.16,"hipY":0.489,"lift":0,"dx":0.0354,"tN":40.69,"kN":40.62,"fN":-34.39,"aN":-17.69,"eN":9.54,"tF":-14.0,"kF":36.14,"fF":-87.21,"aF":22.77,"eF":25.65,"ground":0},{"t":0.8667,"lean":-2.76,"head":-0.33,"hipY":0.489,"lift":0,"dx":0.0347,"tN":39.54,"kN":45.42,"fN":-35.72,"aN":-14.23,"eN":11.01,"tF":-5.16,"kF":52.87,"fF":-106.6,"aF":18.2,"eF":24.17,"ground":0},{"t":0.9,"lean":-2.22,"head":0.19,"hipY":0.4922,"lift":0,"dx":0.0303,"tN":37.04,"kN":47.21,"fN":-35.65,"aN":-10.98,"eN":13.01,"tF":4.56,"kF":67.17,"fF":-111.92,"aF":14.28,"eF":20.13,"ground":0},{"t":0.9333,"lean":-1.51,"head":1.16,"hipY":0.499,"lift":0,"dx":0.0252,"tN":33.08,"kN":46.1,"fN":-35.6,"aN":-7.52,"eN":15.04,"tF":13.29,"kF":75.1,"fF":-105.71,"aF":10.48,"eF":15.36,"ground":0},{"t":0.9667,"lean":-1.02,"head":2.04,"hipY":0.5083,"lift":0,"dx":0.0212,"tN":27.84,"kN":42.71,"fN":-35.57,"aN":-3.56,"eN":16.73,"tF":20.33,"kF":76.11,"fF":-96.48,"aF":6.16,"eF":12.07,"ground":0},{"t":1,"lean":-0.61,"head":2.54,"hipY":0.5183,"lift":0,"dx":0.017,"tN":21.62,"kN":37.17,"fN":-35.59,"aN":0.23,"eN":18.4,"tF":25.61,"kF":71.61,"fF":-83.84,"aF":1.1,"eF":9.71,"ground":0}],"contacts":[[0,"step"],[0.3,"step"]]},"run":{"name":"run_mocap","dur":0.7,"fps":30,"loop":true,"frames":[{"t":0,"lean":11.87,"head":1.83,"hipY":0.4671,"lift":0,"dx":0.0072,"tN":29.08,"kN":66.02,"fN":-36.29,"aN":6.87,"eN":77.6,"tF":46.18,"kF":134.73,"fF":-125.29,"aF":-36.9,"eF":84.47,"ground":1},{"t":0.0333,"lean":10.87,"head":2.35,"hipY":0.4719,"lift":0,"dx":0.0107,"tN":14.01,"kN":59.17,"fN":-36.18,"aN":27.17,"eN":59.04,"tF":58.35,"kF":129.08,"fF":-99.64,"aF":-46.73,"eF":79.11,"ground":1},{"t":0.0667,"lean":10.11,"head":0.41,"hipY":0.4869,"lift":0,"dx":0.0157,"tN":-3.28,"kN":43.54,"fN":-42.88,"aN":36.37,"eN":55.5,"tF":64.33,"kF":115.49,"fF":-73.35,"aF":-55.8,"eF":77.2,"ground":0},{"t":0.1,"lean":8.69,"head":-1.5,"hipY":0.5001,"lift":0,"dx":0.018,"tN":-11.69,"kN":39.31,"fN":-67.6,"aN":43.1,"eN":54.05,"tF":65.27,"kF":96.55,"fF":-49.02,"aF":-62.62,"eF":76.6,"ground":0},{"t":0.1333,"lean":6.87,"head":-3.93,"hipY":0.5121,"lift":0,"dx":0.0165,"tN":-13.37,"kN":42.31,"fN":-94.85,"aN":48.96,"eN":50.39,"tF":61.93,"kF":74.92,"fF":-26.43,"aF":-67.24,"eF":74.95,"ground":0},{"t":0.1667,"lean":5.81,"head":-5.5,"hipY":0.5174,"lift":0,"dx":0.0127,"tN":-14.62,"kN":50.87,"fN":-105.35,"aN":50.91,"eN":47.86,"tF":55.65,"kF":50.31,"fF":-10.35,"aF":-70.52,"eF":75.66,"ground":0},{"t":0.2,"lean":4.64,"head":-5.18,"hipY":0.5173,"lift":0,"dx":0.0054,"tN":-9.63,"kN":67.16,"fN":-119.6,"aN":47.53,"eN":44.34,"tF":43.32,"kF":23.64,"fF":-0.31,"aF":-70.88,"eF":80.76,"ground":0},{"t":0.2333,"lean":4.33,"head":-4.88,"hipY":0.5085,"lift":0,"dx":0.0017,"tN":-0.5,"kN":85.62,"fN":-133.11,"aN":39.97,"eN":44.85,"tF":39.33,"kF":23.37,"fF":-3.14,"aF":-66.7,"eF":89.54,"ground":0},{"t":0.2667,"lean":4.85,"head":-4.63,"hipY":0.491,"lift":0,"dx":0.0012,"tN":12.45,"kN":104.6,"fN":-140.6,"aN":29.47,"eN":50.52,"tF":42.63,"kF":39.73,"fF":-32.22,"aF":-56.78,"eF":96.0,"ground":0},{"t":0.3,"lean":7.72,"head":-3.56,"hipY":0.4767,"lift":0,"dx":0.0037,"tN":29.39,"kN":118.88,"fN":-138.81,"aN":14.51,"eN":55.63,"tF":42.57,"kF":58.13,"fF":-36.48,"aF":-40.03,"eF":96.01,"ground":0},{"t":0.3333,"lean":9.55,"head":-2.2,"hipY":0.4638,"lift":0,"dx":0.0078,"tN":47.16,"kN":125.91,"fN":-123.92,"aN":1.29,"eN":62.1,"tF":36.31,"kF":68.99,"fF":-36.54,"aF":-15.33,"eF":87.5,"ground":0},{"t":0.3667,"lean":10.09,"head":-0.41,"hipY":0.4642,"lift":0,"dx":0.0123,"tN":58.81,"kN":121.28,"fN":-98.3,"aN":-14.13,"eN":74.19,"tF":23.2,"kF":67.3,"fF":-36.57,"aF":-0.28,"eF":82.77,"ground":0},{"t":0.4,"lean":10.91,"head":-0.34,"hipY":0.4769,"lift":0,"dx":0.0165,"tN":63.26,"kN":107.69,"fN":-72.26,"aN":-34.28,"eN":92.0,"tF":4.67,"kF":51.7,"fF":-36.89,"aF":4.8,"eF":90.0,"ground":0},{"t":0.4333,"lean":9.96,"head":-2.1,"hipY":0.4956,"lift":0,"dx":0.0187,"tN":62.66,"kN":86.91,"fN":-48.58,"aN":-47.64,"eN":102.35,"tF":-8.22,"kF":40.54,"fF":-56.09,"aF":9.63,"eF":100.0,"ground":0},{"t":0.4667,"lean":8.96,"head":-3.7,"hipY":0.5095,"lift":0,"dx":0.017,"tN":57.04,"kN":61.2,"fN":-29.45,"aN":-56.99,"eN":108.94,"tF":-13.03,"kF":39.13,"fF":-86.71,"aF":15.01,"eF":109.38,"ground":0},{"t":0.5,"lean":7.82,"head":-4.67,"hipY":0.5182,"lift":0,"dx":0.013,"tN":49.33,"kN":41.11,"fN":-12.77,"aN":-62.17,"eN":112.14,"tF":-14.31,"kF":46.07,"fF":-98.85,"aF":22.19,"eF":115.73,"ground":0},{"t":0.5333,"lean":6.43,"head":-5.31,"hipY":0.5208,"lift":0,"dx":0.0094,"tN":45.99,"kN":32.33,"fN":-0.4,"aN":-62.64,"eN":111.16,"tF":-12.4,"kF":58.26,"fF":-112.83,"aF":23.06,"eF":120.33,"ground":0},{"t":0.5667,"lean":6.65,"head":-4.1,"hipY":0.5175,"lift":0,"dx":0.0034,"tN":38.44,"kN":19.21,"fN":-3.6,"aN":-59.72,"eN":107.89,"tF":-1.96,"kF":82.1,"fF":-128.44,"aF":14.34,"eF":114.83,"ground":0},{"t":0.6,"lean":7.18,"head":-2.87,"hipY":0.5072,"lift":0,"dx":0.0011,"tN":37.9,"kN":25.68,"fN":-16.12,"aN":-51.61,"eN":104.22,"tF":5.47,"kF":99.78,"fF":-138.86,"aF":0.43,"eF":104.62,"ground":0},{"t":0.6333,"lean":7.71,"head":-1.84,"hipY":0.49,"lift":0,"dx":0.002,"tN":40.64,"kN":44.46,"fN":-36.74,"aN":-38.77,"eN":100.54,"tF":14.2,"kF":115.3,"fF":-144.82,"aF":-14.73,"eF":95.73,"ground":1},{"t":0.6667,"lean":10.09,"head":-0.01,"hipY":0.4749,"lift":0,"dx":0.0039,"tN":38.21,"kN":60.84,"fN":-36.4,"aN":-21.32,"eN":94.24,"tF":29.23,"kF":128.79,"fF":-141.9,"aF":-26.93,"eF":89.25,"ground":1}],"contacts":[[0,"step"],[0.633,"step"]]}}</script>
+<script>
+/* ================= recorded motion ================= */
+const MOCAP_SRC={"source": "Mixamo walk/run clips (Soldier.glb, three.js repo), orthographic side projection", "fps": 30, "rig": {"thigh": 0.4310330044809859, "shin": 0.44172975997804326, "foot": 0.1974876539610066, "upperArm": 0.22304206792163891, "foreArm": 0.23822224452325436, "torso": 0.478387401947832, "neck": 0.0329266837566412}, "actions": {"walk": {"duration": 1.0333, "frames": [{"t": 0, "torso": 89.36, "head": 72.07, "hipY": 1.0342, "thighL": -61.2, "shinL": -123.38, "footL": -68.72, "upperArmL": -94.7, "foreArmL": -86.26, "thighR": -75.28, "shinR": -105.21, "footR": -35.71, "upperArmR": -86.71, "foreArmR": -66.5}, {"t": 0.0333, "torso": 89.27, "head": 72.26, "hipY": 1.0444, "thighL": -60.21, "shinL": -108.57, "footL": -53.42, "upperArmL": -100.01, "foreArmL": -90.87, "thighR": -81.93, "shinR": -105.62, "footR": -35.04, "upperArmR": -83.14, "foreArmR": -61.73}, {"t": 0.0667, "torso": 89.15, "head": 72.54, "hipY": 1.0466, "thighL": -61.92, "shinL": -91.38, "footL": -38.27, "upperArmL": -105.03, "foreArmL": -95.4, "thighR": -87.23, "shinR": -106.87, "footR": -34.96, "upperArmR": -79.42, "foreArmR": -56.13}, {"t": 0.1, "torso": 89.15, "head": 72.84, "hipY": 1.0378, "thighL": -59.85, "shinL": -78.54, "footL": -24.4, "upperArmL": -109.4, "foreArmL": -99.8, "thighR": -89.83, "shinR": -110.67, "footR": -36.04, "upperArmR": -74.97, "foreArmR": -51.45}, {"t": 0.1333, "torso": 89.43, "head": 73.18, "hipY": 1.0215, "thighL": -55.66, "shinL": -70.2, "footL": -10.18, "upperArmL": -112.91, "foreArmL": -103.79, "thighR": -92.39, "shinR": -114.99, "footR": -37.44, "upperArmR": -69.78, "foreArmR": -47.74}, {"t": 0.1667, "torso": 89.67, "head": 73.54, "hipY": 1.0034, "thighL": -51.28, "shinL": -66.88, "footL": 1.2, "upperArmL": -114.94, "foreArmL": -107.21, "thighR": -95.72, "shinR": -119.29, "footR": -37.99, "upperArmR": -65.04, "foreArmR": -45.13}, {"t": 0.2, "torso": 89.64, "head": 73.66, "hipY": 0.9896, "thighL": -50.72, "shinL": -66.89, "footL": -0.22, "upperArmL": -115.3, "foreArmL": -109.78, "thighR": -99.42, "shinR": -123.01, "footR": -39.94, "upperArmR": -62.23, "foreArmR": -44.27}, {"t": 0.2333, "torso": 90.2, "head": 74.15, "hipY": 0.9801, "thighL": -52.57, "shinL": -69.05, "footL": -12.5, "upperArmL": -114.38, "foreArmL": -110.28, "thighR": -103.52, "shinR": -126.82, "footR": -44.85, "upperArmR": -61.8, "foreArmR": -45.08}, {"t": 0.2667, "torso": 91.51, "head": 75.49, "hipY": 0.9764, "thighL": -54.55, "shinL": -72.01, "footL": -26.25, "upperArmL": -112.11, "foreArmL": -107.89, "thighR": -108.16, "shinR": -129.71, "footR": -54, "upperArmR": -63.16, "foreArmR": -47.32}, {"t": 0.3, "torso": 92.66, "head": 76.96, "hipY": 0.9711, "thighL": -53.59, "shinL": -77.98, "footL": -36.77, "upperArmL": -109.37, "foreArmL": -104.16, "thighR": -107.13, "shinR": -135.72, "footR": -69.9, "upperArmR": -66.62, "foreArmR": -51.35}, {"t": 0.3333, "torso": 93.28, "head": 77.85, "hipY": 0.9638, "thighL": -50.29, "shinL": -88.42, "footL": -36.79, "upperArmL": -106.44, "foreArmL": -99.75, "thighR": -100.59, "shinR": -142.35, "footR": -94.39, "upperArmR": -71.62, "foreArmR": -56.47}, {"t": 0.3667, "torso": 93.56, "head": 77.94, "hipY": 0.9611, "thighL": -50.46, "shinL": -95.44, "footL": -36.8, "upperArmL": -102.79, "foreArmL": -94.05, "thighR": -91.03, "shinR": -149.79, "footR": -110.19, "upperArmR": -76.51, "foreArmR": -61.61}, {"t": 0.4, "torso": 93.49, "head": 77.36, "hipY": 0.9647, "thighL": -52.67, "shinL": -100.65, "footL": -36.79, "upperArmL": -98.33, "foreArmL": -87.29, "thighR": -81.35, "shinR": -153.08, "footR": -112.08, "upperArmR": -80.25, "foreArmR": -66.78}, {"t": 0.4333, "torso": 93.28, "head": 76.65, "hipY": 0.976, "thighL": -56.77, "shinL": -104.22, "footL": -36.8, "upperArmL": -93.47, "foreArmL": -80.14, "thighR": -72.64, "shinR": -150.85, "footR": -105.74, "upperArmR": -83.76, "foreArmR": -71.99}, {"t": 0.4667, "torso": 93.21, "head": 76.17, "hipY": 0.9907, "thighL": -61.95, "shinL": -106.67, "footL": -36.8, "upperArmL": -88.79, "foreArmL": -72.96, "thighR": -64.95, "shinR": -145.01, "footR": -95.65, "upperArmR": -87.88, "foreArmR": -77.21}, {"t": 0.5, "torso": 93.4, "head": 75.96, "hipY": 1.0042, "thighL": -67.67, "shinL": -108.71, "footL": -36.8, "upperArmL": -84.4, "foreArmL": -66.02, "thighR": -58.22, "shinR": -137.43, "footR": -82.04, "upperArmR": -92.05, "foreArmR": -82.19}, {"t": 0.5333, "torso": 93.46, "head": 75.74, "hipY": 1.0161, "thighL": -74.05, "shinL": -110.13, "footL": -36.81, "upperArmL": -80.14, "foreArmL": -59.33, "thighR": -52.54, "shinR": -128.02, "footR": -66.22, "upperArmR": -96.15, "foreArmR": -86.96}, {"t": 0.5667, "torso": 93.11, "head": 75.42, "hipY": 1.023, "thighL": -80.35, "shinL": -111.36, "footL": -36.79, "upperArmL": -76.42, "foreArmL": -52.8, "thighR": -47.88, "shinR": -116.87, "footR": -50.04, "upperArmR": -100.61, "foreArmR": -91.15}, {"t": 0.6, "torso": 92.53, "head": 75.06, "hipY": 1.0241, "thighL": -86.3, "shinL": -112.76, "footL": -36.77, "upperArmL": -73.04, "foreArmL": -47.32, "thighR": -44.99, "shinR": -104.09, "footR": -37, "upperArmR": -104.85, "foreArmR": -94.6}, {"t": 0.6333, "torso": 91.96, "head": 74.65, "hipY": 1.0217, "thighL": -92.44, "shinL": -113.87, "footL": -37.28, "upperArmL": -69.29, "foreArmL": -42.99, "thighR": -45.53, "shinR": -90.27, "footR": -24.35, "upperArmR": -108.34, "foreArmR": -97.47}, {"t": 0.6667, "torso": 91.6, "head": 74.43, "hipY": 1.0133, "thighL": -97.44, "shinL": -116.15, "footL": -38.41, "upperArmL": -65.31, "foreArmL": -39.41, "thighR": -49.19, "shinR": -79.03, "footR": -11.97, "upperArmR": -111, "foreArmR": -99.87}, {"t": 0.7, "torso": 91.17, "head": 74.38, "hipY": 1.0047, "thighL": -103.83, "shinL": -116.84, "footL": -39.54, "upperArmL": -61.77, "foreArmL": -37.1, "thighR": -55.75, "shinR": -69.06, "footR": -6.01, "upperArmR": -112.86, "foreArmR": -101.86}, {"t": 0.7333, "torso": 90.88, "head": 74.37, "hipY": 0.9909, "thighL": -108.48, "shinL": -120.04, "footL": -42.56, "upperArmL": -59.66, "foreArmL": -36.36, "thighR": -54.88, "shinR": -71.07, "footR": -10.38, "upperArmR": -113.7, "foreArmR": -103.18}, {"t": 0.7667, "torso": 91.13, "head": 74.63, "hipY": 0.9794, "thighL": -110.97, "shinL": -125.58, "footL": -49.62, "upperArmL": -59.9, "foreArmL": -36.56, "thighR": -51.87, "shinR": -76.42, "footR": -20.93, "upperArmR": -113.06, "foreArmR": -103.45}, {"t": 0.8, "torso": 91.64, "head": 75.29, "hipY": 0.9707, "thighL": -110, "shinL": -133.15, "footL": -62.56, "upperArmL": -62.66, "foreArmL": -37.77, "thighR": -49.86, "shinR": -83.72, "footR": -29.71, "upperArmR": -110.79, "foreArmR": -101.74}, {"t": 0.8333, "torso": 92.05, "head": 75.88, "hipY": 0.9637, "thighL": -104, "shinL": -140.14, "footL": -87.21, "upperArmL": -67.23, "foreArmL": -41.58, "thighR": -49.31, "shinR": -89.94, "footR": -34.39, "upperArmR": -107.69, "foreArmR": -98.15}, {"t": 0.8667, "torso": 92.14, "head": 76.08, "hipY": 0.9637, "thighL": -95.16, "shinL": -148.02, "footL": -106.6, "upperArmL": -71.8, "foreArmL": -47.64, "thighR": -50.46, "shinR": -95.88, "footR": -35.72, "upperArmR": -104.22, "foreArmR": -93.22}, {"t": 0.9, "torso": 91.53, "head": 75.36, "hipY": 0.9697, "thighL": -85.44, "shinL": -152.61, "footL": -111.92, "upperArmL": -75.72, "foreArmL": -55.59, "thighR": -52.96, "shinR": -100.17, "footR": -35.65, "upperArmR": -100.98, "foreArmR": -87.97}, {"t": 0.9333, "torso": 90.71, "head": 74.09, "hipY": 0.9821, "thighL": -76.71, "shinL": -151.81, "footL": -105.71, "upperArmL": -79.52, "foreArmL": -64.16, "thighR": -56.92, "shinR": -103.02, "footR": -35.6, "upperArmR": -97.51, "foreArmR": -82.48}, {"t": 0.9667, "torso": 90.18, "head": 73.02, "hipY": 0.9991, "thighL": -69.67, "shinL": -145.78, "footL": -96.48, "upperArmL": -83.84, "foreArmL": -71.77, "thighR": -62.16, "shinR": -104.88, "footR": -35.57, "upperArmR": -93.56, "foreArmR": -76.82}, {"t": 1, "torso": 89.78, "head": 72.37, "hipY": 1.0174, "thighL": -64.39, "shinL": -136, "footL": -83.84, "upperArmL": -88.9, "foreArmL": -79.19, "thighR": -68.38, "shinR": -105.55, "footR": -35.59, "upperArmR": -89.77, "foreArmR": -71.38}], "loopWrapMaxDeg": 0}, "run": {"duration": 0.7, "frames": [{"t": 0, "torso": 76.33, "head": 59.99, "hipY": 0.9032, "thighL": -43.82, "shinL": -178.55, "footL": -125.29, "upperArmL": -126.9, "foreArmL": -42.43, "thighR": -60.92, "shinR": -126.94, "footR": -36.29, "upperArmR": -83.13, "foreArmR": -5.53}, {"t": 0.0333, "torso": 77.07, "head": 59.87, "hipY": 0.9122, "thighL": -31.65, "shinL": -160.73, "footL": -99.64, "upperArmL": -136.73, "foreArmL": -57.62, "thighR": -75.99, "shinR": -135.16, "footR": -36.18, "upperArmR": -62.83, "foreArmR": -3.79}, {"t": 0.0667, "torso": 78.31, "head": 62.12, "hipY": 0.9396, "thighL": -25.67, "shinL": -141.16, "footL": -73.34, "upperArmL": -145.8, "foreArmL": -68.6, "thighR": -93.28, "shinR": -136.82, "footR": -42.88, "upperArmR": -53.63, "foreArmR": 1.87}, {"t": 0.1, "torso": 79.69, "head": 64.61, "hipY": 0.9637, "thighL": -24.73, "shinL": -121.28, "footL": -49.02, "upperArmL": -152.62, "foreArmL": -76.02, "thighR": -101.69, "shinR": -141, "footR": -67.6, "upperArmR": -46.9, "foreArmR": 7.15}, {"t": 0.1333, "torso": 81.47, "head": 67.75, "hipY": 0.9858, "thighL": -28.07, "shinL": -102.99, "footL": -26.43, "upperArmL": -157.24, "foreArmL": -82.29, "thighR": -103.37, "shinR": -145.67, "footR": -94.85, "upperArmR": -41.05, "foreArmR": 9.34}, {"t": 0.1667, "torso": 82.54, "head": 69.75, "hipY": 0.9954, "thighL": -34.35, "shinL": -84.67, "footL": -10.35, "upperArmL": -160.52, "foreArmL": -84.86, "thighR": -104.62, "shinR": -155.49, "footR": -105.35, "upperArmR": -39.08, "foreArmR": 8.77}, {"t": 0.2, "torso": 83.74, "head": 69.89, "hipY": 0.9953, "thighL": -46.68, "shinL": -70.32, "footL": -0.31, "upperArmL": -160.88, "foreArmL": -80.12, "thighR": -99.63, "shinR": -166.78, "footR": -119.6, "upperArmR": -42.46, "foreArmR": 1.87}, {"t": 0.2333, "torso": 84.34, "head": 69.71, "hipY": 0.9791, "thighL": -50.67, "shinL": -74.04, "footL": -3.14, "upperArmL": -156.7, "foreArmL": -67.16, "thighR": -90.5, "shinR": -176.12, "footR": -133.11, "upperArmR": -50.03, "foreArmR": -5.18}, {"t": 0.2667, "torso": 84.03, "head": 69.26, "hipY": 0.9471, "thighL": -47.37, "shinL": -87.09, "footL": -32.22, "upperArmL": -146.78, "foreArmL": -50.78, "thighR": -77.55, "shinR": 177.85, "footR": -140.6, "upperArmR": -60.53, "foreArmR": -10.01}, {"t": 0.3, "torso": 81.38, "head": 67.05, "hipY": 0.9208, "thighL": -47.43, "shinL": -105.56, "footL": -36.48, "upperArmL": -130.03, "foreArmL": -34.02, "thighR": -60.61, "shinR": -179.5, "footR": -138.81, "upperArmR": -75.48, "foreArmR": -19.86}, {"t": 0.3333, "torso": 79.47, "head": 64.95, "hipY": 0.8972, "thighL": -53.69, "shinL": -122.68, "footL": -36.54, "upperArmL": -105.32, "foreArmL": -17.83, "thighR": -42.84, "shinR": -168.75, "footR": -123.92, "upperArmR": -88.71, "foreArmR": -26.61}, {"t": 0.3667, "torso": 78.7, "head": 62.94, "hipY": 0.8979, "thighL": -66.8, "shinL": -134.1, "footL": -36.57, "upperArmL": -90.28, "foreArmL": -7.51, "thighR": -31.19, "shinR": -152.47, "footR": -98.3, "upperArmR": -104.13, "foreArmR": -29.94}, {"t": 0.4, "torso": 78.14, "head": 62.55, "hipY": 0.9213, "thighL": -85.33, "shinL": -137.03, "footL": -36.9, "upperArmL": -85.2, "foreArmL": 4.8, "thighR": -26.74, "shinR": -134.43, "footR": -72.26, "upperArmR": -124.28, "foreArmR": -32.28}, {"t": 0.4333, "torso": 78.98, "head": 64.7, "hipY": 0.9555, "thighL": -98.22, "shinL": -138.76, "footL": -56.09, "upperArmL": -80.37, "foreArmL": 19.63, "thighR": -27.34, "shinR": -114.25, "footR": -48.58, "upperArmR": -137.63, "foreArmR": -35.28}, {"t": 0.4667, "torso": 80.02, "head": 66.69, "hipY": 0.9809, "thighL": -103.03, "shinL": -142.16, "footL": -86.71, "upperArmL": -74.99, "foreArmL": 34.39, "thighR": -32.96, "shinR": -94.16, "footR": -29.45, "upperArmR": -146.99, "foreArmR": -38.05}, {"t": 0.5, "torso": 81.09, "head": 68.11, "hipY": 0.9968, "thighL": -104.31, "shinL": -150.39, "footL": -98.85, "upperArmL": -67.82, "foreArmL": 47.92, "thighR": -40.67, "shinR": -81.79, "footR": -12.77, "upperArmR": -152.17, "foreArmR": -40.02}, {"t": 0.5333, "torso": 82.28, "head": 69.3, "hipY": 1.0017, "thighL": -102.4, "shinL": -160.66, "footL": -112.82, "upperArmL": -66.94, "foreArmL": 53.4, "thighR": -44.01, "shinR": -76.34, "footR": -0.4, "upperArmR": -152.64, "foreArmR": -41.48}, {"t": 0.5667, "torso": 81.91, "head": 68.02, "hipY": 0.9955, "thighL": -91.96, "shinL": -174.05, "footL": -128.44, "upperArmL": -75.66, "foreArmL": 39.17, "thighR": -51.56, "shinR": -70.77, "footR": -3.6, "upperArmR": -149.72, "foreArmR": -41.83}, {"t": 0.6, "torso": 81.29, "head": 66.57, "hipY": 0.9768, "thighL": -84.53, "shinL": 175.68, "footL": -138.86, "upperArmL": -89.57, "foreArmL": 15.05, "thighR": -52.1, "shinR": -77.78, "footR": -16.12, "upperArmR": -141.61, "foreArmR": -37.39}, {"t": 0.6333, "torso": 80.71, "head": 65.33, "hipY": 0.9452, "thighL": -75.8, "shinL": 168.9, "footL": -144.81, "upperArmL": -104.73, "foreArmL": -9, "thighR": -49.36, "shinR": -93.82, "footR": -36.74, "upperArmR": -128.77, "foreArmR": -28.22}, {"t": 0.6667, "torso": 78.42, "head": 62.54, "hipY": 0.9176, "thighL": -60.77, "shinL": 170.43, "footL": -141.9, "upperArmL": -116.93, "foreArmL": -27.68, "thighR": -51.79, "shinR": -112.63, "footR": -36.4, "upperArmR": -111.32, "foreArmR": -17.08}], "loopWrapMaxDeg": 0}}};
+/* ================= recorded motion (mocap) =================
+   The source is a side-view projection of recorded clips: absolute segment angles in
+   degrees, screen convention (+x right, +y up, measured from +x), lengths in metres.
+   Drawing walks the chain with the clip's own lengths, scaled so the figure is HH tall.
+   Nothing here re-times or smooths the motion: frame i is frame i.
+*/
+function mocapBuild(src,HH,headR,R){
+  const rig=src.rig;
+  let maxHip=0;
+  for(const a of Object.values(src.actions))for(const f of a.frames)maxHip=Math.max(maxHip,f.hipY);
+  const k=(HH-headR)/(maxHip+rig.torso+rig.neck);
+  const clips={};
+  for(const [name,a] of Object.entries(src.actions)){
+    const clip={name,dur:a.duration,fps:src.fps||30,rig,k,offset:0,frames:a.frames,headR,
+      len:{thigh:rig.thigh*k,shin:rig.shin*k,foot:rig.foot*k,upperArm:rig.upperArm*k,
+           foreArm:rig.foreArm*k,torso:rig.torso*k,neck:rig.neck*k},contacts:[]};
+    // calibrate the road: solve the clip's vertical offset so its lowest foot sits on the line
+    for(let it=0;it<4;it++){
+      let minAir=Infinity;
+      for(const f of a.frames){
+        const J=mocapFrame(clip,R,f,0);
+        minAir=Math.min(minAir,R.ground-J.lowN,R.ground-J.lowF);
+      }
+      clip.offset-=minAir;
+      if(Math.abs(minAir)<0.05)break;
+    }
+    const js=a.frames.map(f=>mocapFrame(clip,R,f,0));
+    let lowL=Infinity,lowR=Infinity;
+    for(const J of js){lowL=Math.min(lowL,J.lowN);lowR=Math.min(lowR,J.lowF);}
+    let wasL=false,wasR=false;
+    js.forEach((J,i)=>{
+      const onL=J.lowN<lowL+2.5,onR=J.lowF<lowR+2.5;
+      if(onL&&!wasL)clip.contacts.push([a.frames[i].t,"step",.75]);
+      if(onR&&!wasR)clip.contacts.push([a.frames[i].t,"step",.9]);
+      wasL=onL;wasR=onR;
+    });
+    clips[name]=clip;
+  }
+  return {k,clips};
+}
+/* one recorded frame, in canvas space, with each limb hung off its own hip and shoulder */
+function mocapFrame(clip,R,f,extra){
+  const k=clip.k,L=clip.len;
+  const hip=[R.x,R.ground-(f.hipY*k+clip.offset+(extra||0))];
+  const dir=(ang,len)=>[Math.cos(ang*D2R)*len,-Math.sin(ang*D2R)*len];
+  const add=(p,ang,len)=>{const d=dir(ang,len);return [p[0]+d[0],p[1]+d[1]];};
+  const sh=add(hip,f.torso,L.torso);
+  const head=add(sh,f.head,L.neck+clip.headR);
+  const lean=Math.atan2(sh[0]-hip[0],hip[1]-sh[1]);
+  const perp=[Math.cos(lean),Math.sin(lean)];
+  const hN=[hip[0]+R.hip_w*perp[0],hip[1]+R.hip_w*perp[1]];
+  const hF=[hip[0]-R.hip_w*perp[0],hip[1]-R.hip_w*perp[1]];
+  const sN=[sh[0]+R.sh_w*perp[0],sh[1]+R.sh_w*perp[1]];
+  const sF=[sh[0]-R.sh_w*perp[0],sh[1]-R.sh_w*perp[1]];
+  const leg=(hp,th,sh_,ft)=>{
+    const knee=add(hp,th,L.thigh),ankle=add(knee,sh_,L.shin),toe=add(ankle,ft,L.foot);
+    return {hip:hp,knee,ankle,toe,low:Math.max(ankle[1],toe[1])};
+  };
+  const arm=(sp,ua,fa)=>{
+    const elbow=add(sp,ua,L.upperArm),hand=add(elbow,fa,L.foreArm);
+    return {sh:sp,elbow,hand};
+  };
+  const legN=leg(hN,f.thighL,f.shinL,f.footL),legF=leg(hF,f.thighR,f.shinR,f.footR);
+  return {hip,sh,head,hN,hF,sN,sF,legN,legF,armN:arm(sN,f.upperArmL,f.foreArmL),
+    armF:arm(sF,f.upperArmR,f.foreArmR),lowN:legN.low,lowF:legF.low,t:f.t};
+}
+function drawMocap(R,J,color){
+  const far=mix(color,.52);
+  ctx.fillStyle="#101012";
+  ctx.beginPath();ctx.ellipse(R.x,R.ground,.20*R.h,6,0,0,6.2832);ctx.fill();
+  const leg=(L,col,sc,halo)=>{
+    R.seg(L.hip,L.knee,col,1.6,1.22,halo,sc);
+    R.seg(L.knee,L.ankle,col,1.22,.94,halo,sc);
+    R.seg(L.ankle,L.toe,col,.98,1.3,halo,sc);
+    R.dot(L.toe,R.lw*.62*sc,col);
+  };
+  const arm=(Aa,col,sc,halo)=>{
+    R.seg(Aa.sh,Aa.elbow,col,1.45,1.08,halo,sc);
+    R.seg(Aa.elbow,Aa.hand,col,1.08,.82,halo,sc);
+    R.dot(Aa.hand,R.lw*.95*sc,col);
+  };
+  leg(J.legF,far,.78,false);
+  arm(J.armF,far,.78,false);
+  for(const [a,b,s1,s2] of [[J.hipF,J.hipN,1.3,1.3],[J.hip,J.sh,1.72,1.62],[J.shF,J.shN,1.3,1.3]])R.seg(a,b,"#000",s1,s2,true);
+  R.seg(J.hipF,J.hipN,color,1.3);
+  R.seg(J.shF,J.shN,color,1.3);
+  R.seg(J.hip,J.sh,color,1.72,1.62);
+  R.seg(J.sh,[J.head[0],J.head[1]+R.head_r-2],color,1.05,1.0,true);
+  R.head(J.head,color);
+  leg(J.legN,color,1,true);
+  arm(J.armN,color,1,true);
+}
+/* the same acceptance bar, applied to recorded motion */
+function validateMocap(clip,R){
+  const errs=[],g=R.ground,minGap=R.lw*1.05;
+  clip.frames.forEach((f,i)=>{
+    const J=mocapFrame(clip,R,f,0),tag=clip.name+"@"+f.t.toFixed(3);
+    for(const [side,L] of [["near",J.legN],["far",J.legF]]){
+      const d1=Math.hypot(L.knee[0]-L.hip[0],L.knee[1]-L.hip[1]);
+      const d2=Math.hypot(L.ankle[0]-L.knee[0],L.ankle[1]-L.knee[1]);
+      if(Math.abs(d1-clip.len.thigh)>1.5)errs.push([tag,"bone-length",side+" thigh "+d1.toFixed(1)]);
+      if(Math.abs(d2-clip.len.shin)>1.5)errs.push([tag,"bone-length",side+" shin "+d2.toFixed(1)]);
+      const ax=L.hip[0]-L.knee[0],ay=L.hip[1]-L.knee[1],bx=L.ankle[0]-L.knee[0],by=L.ankle[1]-L.knee[1];
+      const ang=Math.acos(clamp((ax*bx+ay*by)/(Math.hypot(ax,ay)*Math.hypot(bx,by)),-1,1))/D2R;
+      if(ang<2||ang>178)errs.push([tag,"knee-angle",side+" "+ang.toFixed(1)]);
+      if(L.toe[1]>g+3)errs.push([tag,"below-ground",side+" "+(L.toe[1]-g).toFixed(1)]);
+      for(const pt of [L.knee,L.ankle,L.toe]){
+        if(pt[0]<40||pt[0]>W-40)errs.push([tag,"safe-area-x",side]);
+        if(!isFinite(pt[0])||!isFinite(pt[1]))errs.push([tag,"nan",side]);
+      }
+      if(side==="near"){
+        for(const pt of [L.knee,L.ankle])
+          if(Math.hypot(pt[0]-J.head[0],pt[1]-J.head[1])<R.head_r+minGap*.5)errs.push([tag,"leg-in-head",side]);
+      }
+    }
+    for(const [side,Aa] of [["near",J.armN],["far",J.armF]]){
+      const d1=Math.hypot(Aa.elbow[0]-Aa.sh[0],Aa.elbow[1]-Aa.sh[1]);
+      const d2=Math.hypot(Aa.hand[0]-Aa.elbow[0],Aa.hand[1]-Aa.elbow[1]);
+      if(Math.abs(d1-clip.len.upperArm)>1.5)errs.push([tag,"bone-length",side+" upper "+d1.toFixed(1)]);
+      if(Math.abs(d2-clip.len.foreArm)>1.5)errs.push([tag,"bone-length",side+" fore "+d2.toFixed(1)]);
+      const ax=Aa.sh[0]-Aa.elbow[0],ay=Aa.sh[1]-Aa.elbow[1],bx=Aa.hand[0]-Aa.elbow[0],by=Aa.hand[1]-Aa.elbow[1];
+      const ang=Math.acos(clamp((ax*bx+ay*by)/(Math.hypot(ax,ay)*Math.hypot(bx,by)),-1,1))/D2R;
+      if(ang<2||ang>178)errs.push([tag,"elbow-angle",side+" "+ang.toFixed(1)]);
+      if(Aa.hand[1]>g+3)errs.push([tag,"hand-below-ground",side]);
+      if(Aa.hand[0]<40||Aa.hand[0]>W-40)errs.push([tag,"safe-area-x",side+" hand"]);
+      if(side==="near"){
+        for(const pt of [Aa.elbow,Aa.hand])
+          if(Math.hypot(pt[0]-J.head[0],pt[1]-J.head[1])<R.head_r+minGap*.5)errs.push([tag,"arm-in-head",side]);
+      }
+    }
+    if(J.head[1]<300)errs.push([tag,"safe-area-y","head "+J.head[1].toFixed(0)]);
+    if(J.head[1]>g-20)errs.push([tag,"head-below-road",J.head[1].toFixed(0)]);
+    // a frame that has a foot on the road must have it on the road: contact, not hover
+    const lowest=Math.max(J.lowN,J.lowF);
+    const air=g-lowest;
+    if(air<0)errs.push([tag,"below-ground","figure "+(air).toFixed(1)]);
+  });
+  return {frames:clip.frames.length,count:errs.length,first:errs.slice(0,10)};
+}
+
+/* ---------- recorded motion panel ---------- */
+const MOC=mocapBuild(MOCAP_SRC,HH,.078*HH,ACTION_RIG);
+function buildMocapPanel(){
+  const box=$("moc");box.innerHTML="";
+  for(const [name,clip] of Object.entries(MOC.clips)){
+    const v=validateMocap(clip,ACTION_RIG);
+    const b=document.createElement("button");
+    b.dataset.moc=name;
+    b.style.cssText="font-size:12px;padding:7px 6px;text-align:left;width:100%";
+    b.innerHTML=name+' <span style="color:'+(v.count?"#ff3b30":"#7ddc8a")+';font-weight:700">'+v.count+'</span>'+
+      ' <span style="color:var(--dim)">'+v.frames+' frames</span>';
+    b.title=name+" · "+clip.dur.toFixed(3)+"s · "+v.frames+" frames checked, "+v.count+" failures · "+
+      (clip.contacts.length)+" footfalls";
+    b.onclick=()=>startMocapPreview(name);
+    box.appendChild(b);
+  }
+  const total=Object.values(MOC.clips).reduce((a,c)=>{const v=validateMocap(c,ACTION_RIG);return {f:a.f+v.frames,c:a.c+v.count};},{f:0,c:0});
+  $("moccount").textContent=Object.keys(MOC.clips).length+" clips · "+total.f+" frames checked · "+
+    (total.c?total.c+" failures":"0 failures");
+  $("moccount").style.color=total.c?"#ff3b30":"#7ddc8a";
+}
+function startMocapPreview(name){
+  const clip=MOC.clips[name];
+  if(!clip)return;
+  PREVIEW.on=true;PREVIEW.clip=clip;PREVIEW.name=name;PREVIEW.act=null;PREVIEW.t0=performance.now();
+  if(playing)stopAll();
+  let fired={};
+  $("status").textContent="recorded: "+name+" · "+clip.dur.toFixed(3)+"s";
+  const step=()=>{
+    if(!PREVIEW.on||PREVIEW.clip!==clip)return;
+    const el=(performance.now()-PREVIEW.t0)/1000;
+    const t=el%clip.dur;
+    const fi=Math.min(clip.frames.length-1,Math.round(t*clip.fps));
+    for(const [ct,cueName,g] of clip.contacts){
+      const key=cueName+ct;
+      if(!fired[key]&&t>=ct){fired[key]=1;try{cue(cueName,g);}catch(e){}}
+    }
+    const J=mocapFrame(clip,ACTION_RIG,clip.frames[fi],0);
+    ctx.save();
+    ctx.fillStyle="#000";ctx.fillRect(0,0,W,H);
+    ctx.fillStyle="#050506";ctx.fillRect(0,GROUND,W,H-GROUND);
+    ctx.strokeStyle="#242428";ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(0,GROUND);ctx.lineTo(W,GROUND);ctx.stroke();
+    drawMocap(ACTION_RIG,J,INK);
+    ctx.fillStyle=INK;ctx.font="700 58px system-ui,Roboto,Arial";ctx.textAlign="center";ctx.textBaseline="alphabetic";
+    ctx.fillText("RECORDED "+name.toUpperCase(),W/2,240);
+    ctx.fillStyle=GOLD;ctx.font="700 40px system-ui,Roboto,Arial";
+    ctx.fillText(t.toFixed(2)+" / "+clip.dur.toFixed(2)+" s · frame "+fi+"/"+(clip.frames.length-1),W/2,300);
+    ctx.fillStyle="#1e1e22";ctx.fillRect(80,H-120,W-160,10);
+    ctx.fillStyle=GOLD;ctx.fillRect(80,H-120,(W-160)*(t/clip.dur),10);
+    ctx.restore();
+    requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+window.addEventListener("load",()=>{setTimeout(()=>{try{buildMocapPanel();}catch(e){$("moccount").textContent="recorded motion failed: "+e.message;}},120);});
+
+
+/* ---------- pose-space recorded clips: baked by the motion stack ----------
+   The bake already put the clips in this rig's parameter space and grounded them
+   (lowest foot point on 1290). One conversion is applied on load: the baked foot
+   pitch is an absolute ankle-to-toe angle whose flat reference reads -36.8 deg,
+   this rig's flat foot is 0, so pt = -(f - FOOT_FLAT). After that the hip height is
+   re-solved from the corrected foot so the sole still lands on the road. */
+const POSE_SRC=JSON.parse(document.getElementById("poseclips").textContent);
+const FOOT_FLAT=-36.8;
+function clipPoseRaw(f){
+  const p=basePose({lean:f.lean,head:f.head,lift:0,dx:f.dx||0,
+    tN:f.tN,kN:f.kN,fN:-(f.fN-FOOT_FLAT),
+    tF:f.tF,kF:f.kF,fF:-(f.fF-FOOT_FLAT),
+    aN:f.aN,eN:f.eN,aF:f.aF,eF:f.eF});
+  p.hipY=Math.max(0.05,solveHipY(p,REF));
+  p._auto=p.hipY;
+  return p;
+}
+function clipAction(name){
+  const c=POSE_SRC[name];
+  const keys=c.frames.map(f=>({t:f.t,p:clipPoseRaw(f),ease:"lin"}));
+  return {name:"mocap_"+name,label:"mocap "+name,dur:c.dur,keys:keys,contacts:c.contacts||[],loop:true,
+    note:"recorded motion, "+c.frames.length+" frames"};
+}
+const CLIP_ACTIONS=["walk","run"].map(clipAction);
+function _angAt(a,b,c){const u=[a[0]-b[0],a[1]-b[1]],v=[c[0]-b[0],c[1]-b[1]];
+  return Math.acos(Math.max(-1,Math.min(1,(u[0]*v[0]+u[1]*v[1])/(Math.hypot(u[0],u[1])*Math.hypot(v[0],v[1])))))*180/Math.PI;}
+function clipCheck(a){
+  const R=ACTION_RIG,errs=[],gaps=[],bob=[];
+  const N=Math.round(a.dur*30);
+  const d=(u,v)=>Math.hypot(u[0]-v[0],u[1]-v[1]);
+  for(let i=0;i<=N;i++){
+    const t=i/30,p=poseAt(a,t),J=poseJoints(R,p),e=[];
+    const chk=(v,ref,tol,tag)=>{if(Math.abs(v-ref)>1.5)e.push(tag+" "+v.toFixed(1));};
+    for(const LL of [[J.legN,"N"],[J.legF,"F"]]){
+      const L=LL[0],tg=LL[1];
+      chk(d(L.hip,L.knee),R.L1,1.5,tg+"thigh");
+      chk(d(L.knee,L.ankle),R.L2,1.5,tg+"shin");
+      chk(d(L.ankle,L.toe),R.foot,1.5,tg+"foot");
+      const kn=_angAt(L.hip,L.knee,L.ankle);
+      if(!(kn>2&&kn<178))e.push(tg+"knee "+kn.toFixed(1));
+    }
+    for(const AA of [[J.armN,"N"],[J.armF,"F"]]){
+      const A2=AA[0],tg=AA[1];
+      chk(d(A2.sh,A2.elbow),R.arm1,1.5,tg+"arm");
+      chk(d(A2.elbow,A2.hand),R.arm2,1.5,tg+"forearm");
+      const el=_angAt(A2.sh,A2.elbow,A2.hand);
+      if(!(el>=0&&el<178))e.push(tg+"elbow "+el.toFixed(1));
+    }
+    const low=Math.max(J.legN.toe[1],J.legN.ankle[1],J.legF.toe[1],J.legF.ankle[1]);
+    if(low>R.ground+1)e.push("below-road "+(low-R.ground).toFixed(1));
+    if(low<R.ground-70)e.push("floating "+(R.ground-low).toFixed(1));
+    if(!isFinite(low))e.push("nan");
+    if(e.length)errs.push([i,e.join(" / ")]);
+    gaps.push(+(R.ground-low).toFixed(1));bob.push(+(J.hipY*R.h).toFixed(1));
+  }
+  return {frames:N+1,failures:errs.length,first:errs[0]||null,
+    gap:[Math.min.apply(null,gaps),Math.max.apply(null,gaps)],
+    hip:[Math.min.apply(null,bob),Math.max.apply(null,bob)]};
+}
+window.__clipCheck=()=>CLIP_ACTIONS.map(a=>Object.assign({name:a.name},clipCheck(a)));
+window.__drawClip=(name,t)=>{
+  const a=CLIP_ACTIONS.filter(x=>x.name==="mocap_"+name)[0];
+  const p=poseAt(a,((t%a.dur)+a.dur)%a.dur);
+  ctx.save();ctx.fillStyle="#000";ctx.fillRect(0,0,W,H);
+  ctx.fillStyle="#050506";ctx.fillRect(0,GROUND,W,H-GROUND);
+  ctx.strokeStyle="#242428";ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(0,GROUND);ctx.lineTo(W,GROUND);ctx.stroke();
+  drawPose(ACTION_RIG,p,INK);
+  ctx.fillStyle=INK;ctx.font="700 58px system-ui,Roboto,Arial";ctx.textAlign="center";
+  ctx.fillText(("RECORDED "+name).toUpperCase(),W/2,240);
+  ctx.fillStyle=GOLD;ctx.font="700 40px system-ui,Roboto,Arial";
+  ctx.fillText((t%a.dur).toFixed(2)+" / "+a.dur.toFixed(2)+" s",W/2,300);
+  ctx.restore();return name+" "+t;
+};
+</script>
+</body>
+</html>

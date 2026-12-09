@@ -1,0 +1,424 @@
+#!/usr/bin/env python3
+"""Every rule the renderer enforces gets a test that proves it fires.
+
+A validator nobody has seen fail is not evidence. Each hard rule below is broken
+on purpose and the test asserts the export would abort; each diagnostic is pushed
+outside its range and the test asserts the frame is still exportable.
+
+Run:  python3 tests/test_rules.py [-v]
+Exit code 0 only if every rule fired exactly as designed.
+"""
+import copy, json, math, os, sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.dirname(HERE))
+import render, rig
+
+BASE = json.load(open(os.path.join(os.path.dirname(HERE), '..', 'out', 'carry-load.json')))
+# the fixture is the current clean carry scene; its text block is exercised by the
+# text tests below with their own spec, so it is removed here
+BASE.pop('text', None)
+T = 4.0                      # a frame in the middle of the carried-prop window
+
+
+def scene(**patch):
+    s = copy.deepcopy(BASE)
+    for k, v in patch.items():
+        if isinstance(v, dict):
+            s[k] = dict(s.get(k, {}), **v)
+        else:
+            s[k] = v
+    return s
+
+
+def frame(spec, t=T):
+    S = render.Scene(spec)
+    return S, S.figure_joints(spec['figure'], t)
+
+
+def breaks(spec, needle, t=T):
+    """assert the named hard rule fires on this frame"""
+    S, J = frame(spec, t)
+    hard, _ = S.validate_frame(t, J)
+    hit = [h for h in hard if needle in h]
+    assert hit, 'expected %r, got %r' % (needle, hard)
+    return hit[0]
+
+
+def clean(spec, t=T):
+    S, J = frame(spec, t)
+    hard, dg = S.validate_frame(t, J)
+    assert not hard, 'expected no hard failure, got %r' % (hard,)
+    return dg
+
+
+# ---------------- hard rules: each must abort the export ----------------
+
+def test_bone_length_drift():
+    S, J = frame(scene())
+    J['legN']['knee'] = (J['legN']['knee'][0] + 9, J['legN']['knee'][1])
+    hard, _ = S.validate_frame(T, J)
+    assert any('thigh len' in h for h in hard), hard
+
+
+def test_hand_bone_length_drift():
+    S, J = frame(scene())
+    J['armN']['hand'] = (J['armN']['hand'][0], J['armN']['hand'][1] + 6)
+    hard, _ = S.validate_frame(T, J)
+    assert any('hand len' in h for h in hard), hard
+
+
+def test_ground_penetration_any_joint():
+    cases = [('handN', 'armN', 'hand'), ('wristF', 'armF', 'wrist'),
+             ('kneeN', 'legN', 'knee'), ('toeF', 'legF', 'toe'),
+             ('head', None, None), ('hip', None, None)]
+    for nm, cont, key in cases:
+        S, J = frame(scene())
+        if cont:
+            J[cont][key] = (J[cont][key][0], S.ground + 40)
+        elif nm == 'head':
+            J['head'] = (J['head'][0], S.ground + 40)
+        else:
+            J['hip'] = (J['hip'][0], S.ground + 40)
+        hard, _ = S.validate_frame(T, J)
+        assert any('through ground' in h for h in hard), (nm, hard)
+
+
+def test_nan():
+    S, J = frame(scene())
+    J['head'] = (float('nan'), float('nan'))
+    hard, _ = S.validate_frame(T, J)
+    assert any('nan' in h for h in hard), hard
+
+
+def test_off_frame_after_camera():
+    s = scene(figure=dict(BASE['figure'], x=9000.0, keys=[{'t': 0, 'x': 9000.0}]))
+    breaks(s, 'out of frame')
+
+
+def test_ik_miss():
+    s = scene()
+    s['figure'] = dict(s['figure'], ik=[{'t0': 0, 't1': 99, 'limb': 'handN',
+                                         'target': [540 + 900, 1290 - 400]}])
+    breaks(s, 'ik-miss')
+
+
+def test_carried_prop_through_chest():
+    """a carried prop that crosses the trunk is a hard failure, not a judgement call"""
+    s = scene()
+    S, J = frame(s)
+    for pr in s['props']:
+        if pr.get('attach'):
+            # put the box's body on the trunk: the rect's top-left is the grip, so
+            # the offset comes from the hip and the box's own width
+            dx = J['hip'][0] - J['armN']['hand'][0] - pr.get('w', 150) / 2 + 20
+            dy = -1.2 * pr.get('h', 110)
+            pr['attach'] = dict(pr['attach'], dx=dx, dy=dy, anchor='corner')
+    breaks(s, 'carried-prop-through-torso')
+
+
+def test_carried_prop_through_head():
+    s = scene()
+    S, J = frame(s)
+    dx = J['head'][0] - J['armN']['hand'][0]
+    dy = J['head'][1] - J['armN']['hand'][1] + 55     # box centred on the head
+    for pr in s['props']:
+        if pr.get('attach'):
+            pr['attach'] = dict(pr['attach'], dx=dx, dy=dy)
+    breaks(s, 'carried-prop-through-head')
+
+
+def test_unattached_prop_touching_body():
+    s = scene()
+    s['props'] = s['props'] + [{'type': 'box', 'x': 700, 'y': 1500, 'w': 150, 'h': 110,
+                                'keys': [{'t': 0}]}]
+    s['figure'] = dict(s['figure'], keys=[{'t': 0, 'x': 700.0}], x=700.0)
+    breaks(s, 'prop-in-body')
+
+
+def test_prop_lane_needs_four_frames():
+    """a prop that brushes the body for a frame is reported, three is a failure"""
+    s = scene()
+    s['props'] = s['props'] + [{'type': 'box', 'x': 700, 'y': 1500, 'w': 150, 'h': 110,
+                                'keys': [{'t': 0}]}]
+    s['figure'] = dict(s['figure'], keys=[{'t': 0, 'x': 700.0}], x=700.0)
+    S = render.Scene(s)
+    runs, fired = {}, 0
+    for f in range(6):
+        t = f / 30.0
+        J = S.figure_joints(s['figure'], t)
+        hard, _ = S.validate_frame(t, J)
+        hit = set(h.split(':', 1)[1] for h in hard if h.startswith('prop-in-body:'))
+        for pr in S.s['props']:
+            nm = pr.get('id', pr['type'])
+            if pr['type'] in S.OBJECT_PROPS:
+                runs[nm] = runs.get(nm, 0) + 1 if nm in hit else 0
+                if runs[nm] > 3:
+                    fired += 1
+    assert fired == 3, 'expected the lane rule to fire on frames 4,5 (2 here) got %d' % fired
+
+
+def test_floating():
+    S, J = frame(scene())
+    for L in (J['legN'], J['legF']):
+        for k in ('toe', 'ankle'):
+            L[k] = (L[k][0], L[k][1] - 200)
+    hard, _ = S.validate_frame(T, J)
+    assert any('floating' in h for h in hard), hard
+
+
+# ---------------- diagnostics: wide ranges, never fatal ----------------
+
+def test_lean_past_horizontal_is_diagnostic():
+    S, J = frame(scene())
+    J['p']['lean'] = 102.3          # measured peak of the grab clip
+    hard, dg = S.validate_frame(T, J)
+    assert not hard, hard
+    assert dg['lean'] == 102.3 and dg['lean'] <= rig.DIAG['lean'][1]
+
+
+def _to_scene(J, sc, fx, ground):
+    T = lambda p: (fx + (p[0] - 540) * sc, ground + (p[1] - 1290) * sc)
+    out = {}
+    for k, v in J.items():
+        if isinstance(v, tuple):
+            out[k] = T(v)
+        elif isinstance(v, dict):
+            out[k] = {kk: (T(vv) if isinstance(vv, tuple) else vv) for kk, vv in v.items()}
+        else:
+            out[k] = v
+    return out
+
+
+def test_straight_knee_is_diagnostic_not_failure():
+    """the knee floor that rejected a physically straight standing leg is gone"""
+    spec = scene()
+    spec['figure'] = dict(spec['figure'], ik=[])
+    # the subject here is the knee floor. The fixture's carried prop is checked by
+    # the prop tests against the current derived grip; this scene was composed
+    # before that derivation, so its hand-written offset would report an overlap
+    # that has nothing to do with the knee.
+    spec['props'] = [p for p in spec.get('props', []) if p.get('type') == 'ground']
+    S = render.Scene(spec)
+    J = S.figure_joints(spec['figure'], T)
+    p = dict(J['p'])
+    p['kN'] = p['kF'] = 0.0
+    p['hipY'] = rig.solve_hipY(p, rig.RIG)
+    fx = render.keyed(spec['figure']['keys'], T, ['x'])['x']
+    Js = _to_scene(rig.pose_joints(p), J['scale'], fx, S.ground)
+    Js['scale'], Js['fx'], Js['p'] = J['scale'], J['fx'], p
+    hard, dg = S.validate_frame(T, Js)
+    assert not hard, hard
+    assert dg['knee'] < 1.0 and dg['knee_min'] < 1.0, dg
+
+
+def test_wrist_rotates_the_hand_and_its_prop():
+    # no IK here on purpose: an IK-held hand stays pinned and the wrist absorbs
+    # the rotation, so a 60 degree wrist flex would read as less than 60 on the
+    # segment. This measures the joint itself.
+    s0, s1 = scene(), scene()
+    for s in (s0, s1):
+        s['figure'] = dict(s['figure'], ik=[])
+    s0['figure'] = dict(s0['figure'], wrist=[{'t': 0, 'wN': 0.0}])
+    s1['figure'] = dict(s1['figure'], wrist=[{'t': 0, 'wN': 60.0}])
+    J0 = render.Scene(s0).figure_joints(s0['figure'], 4.0)
+    J1 = render.Scene(s1).figure_joints(s1['figure'], 4.0)
+    ang = lambda A: math.degrees(math.atan2(A['hand'][0] - A['wrist'][0],
+                                            A['hand'][1] - A['wrist'][1]))
+    assert abs((ang(J1['armN']) - ang(J0['armN'])) - 60.0) < 0.2, (ang(J0['armN']), ang(J1['armN']))
+    for J in (J0, J1):
+        d = math.hypot(J['armN']['hand'][0] - J['armN']['wrist'][0],
+                       J['armN']['hand'][1] - J['armN']['wrist'][1])
+        assert abs(d - rig.RIG['hand'] * J['scale']) < 0.01, d
+    # the carried box turns about its grip point by the same angle
+    a = math.radians(60)
+    cs = render.box_corners(100, 200, 100, 60, 60.0)
+    # corner 1 is the top-right, turned about the top-left grip point
+    assert abs(cs[1][0] - (100 + 100 * math.cos(a))) < 0.01, cs[1]
+    assert abs(cs[1][1] - (200 + 100 * math.sin(a))) < 0.01, cs[1]
+
+
+def test_wrist_is_geometry_neutral_when_straight():
+    """with w = 0 the wrist joint must not shorten the arm or bend it"""
+    worst_len, worst_ang = 0.0, 0.0
+    for cl in ('walk', 'run', 'idle', 'grab', 'push', 'pull'):
+        for f in rig.clip(cl)['frames']:
+            p = rig.clip_pose(f)
+            p['wN'] = p['wF'] = 0.0
+            J = rig.pose_joints(p)
+            for side in ('N', 'F'):
+                A = J['arm' + side]
+                up = math.hypot(A['elbow'][0] - A['sh'][0], A['elbow'][1] - A['sh'][1])
+                fore = math.hypot(A['wrist'][0] - A['elbow'][0], A['wrist'][1] - A['elbow'][1])
+                hnd = math.hypot(A['hand'][0] - A['wrist'][0], A['hand'][1] - A['wrist'][1])
+                worst_len = max(worst_len, abs(up - rig.RIG['arm1']),
+                                abs(fore - (rig.RIG['arm2'] - rig.RIG['hand'])),
+                                abs(hnd - rig.RIG['hand']))
+                # wrist must lie on the sh->hand line when the wrist is straight
+                v1 = (A['wrist'][0] - A['elbow'][0], A['wrist'][1] - A['elbow'][1])
+                v2 = (A['hand'][0] - A['elbow'][0], A['hand'][1] - A['elbow'][1])
+                cross = abs(v1[0] * v2[1] - v1[1] * v2[0]) / max(1e-9, math.hypot(*v2))
+                worst_ang = max(worst_ang, cross)
+    assert worst_len < 0.01, worst_len
+    assert worst_ang < 0.01, worst_ang
+
+
+
+def _text_scene(**kw):
+    """the clean carry scene with one beat line, for the text-layer rules"""
+    spec = scene()
+    spec['text'] = dict({'safe': 'shorts',
+                         'header': {'text': 'THE LONG GAME', 'size': 26, 'tracking': 7},
+                         'items': [{'role': 'beat', 't0': 0.0, 't1': 8.0,
+                                    'line': 'Every debt arrives before you do'}]}, **kw)
+    return spec
+
+
+def test_text_outside_zone_is_hard():
+    """a line placed above the text zone must abort the render"""
+    spec = _text_scene()
+    S = render.Scene(spec)
+    J = S.figure_joints(spec['figure'], T)
+    hard, _dg = S.validate_frame(T, J)
+    assert not [h for h in hard if h.startswith('text-outside-zone')], hard
+    # the scene can still ask for a zone of its own, and the validator refuses it
+    spec['text']['zone_y'] = 420.0
+    S = render.Scene(spec)
+    J = S.figure_joints(spec['figure'], T)
+    hard, _dg = S.validate_frame(T, J)
+    assert [h for h in hard if h.startswith('text-outside-zone')], hard
+
+
+def _label_scene():
+    """the clean carry scene with one character label, for the label rules"""
+    spec = scene()
+    spec['text'] = {'safe': 'shorts',
+                    'header': {'text': 'THE LONG GAME', 'size': 26, 'tracking': 7},
+                    'items': [{'role': 'label', 't0': 0.0, 't1': 8.0,
+                               'line': 'DISCIPLINE'}]}
+    return spec
+
+
+def test_label_over_figure_is_hard():
+    """a label rides its figure but may not sit on top of it: the first cut put
+    it across the swinging arm. Placement is the only thing that failed, so the
+    test breaks placement."""
+    spec = _label_scene()
+    S = render.Scene(spec)
+    J = S.figure_joints(spec['figure'], T)
+    hard, _dg = S.validate_frame(T, J)
+    assert not [h for h in hard if h.startswith('label-')], hard
+    cam = render.Camera(render.keyed(spec['camera']['keys'], T, ['zoom', 'cx', 'cy'])['zoom'],
+                        render.keyed(spec['camera']['keys'], T, ['zoom', 'cx', 'cy'])['cx'],
+                        render.keyed(spec['camera']['keys'], T, ['zoom', 'cx', 'cy'])['cy'],
+                        S.W, S.H)
+    hx, hy = cam(J['hip'])
+    S.label_pos = lambda it, JJ, cc: (hx - it['w'] / 2.0, hy)
+    hard, _dg = S.validate_frame(T, J)
+    assert [h for h in hard if h.startswith('label-over-figure')], hard
+
+
+def test_label_over_bar_is_hard():
+    """the label rides beside the figure, but a bar in its column may not run
+    through it: the bar set is geometry we know, so the test places the label on
+    a bar and requires the export to abort"""
+    spec = _label_scene()
+    camk = render.keyed(spec['camera']['keys'], T, ['zoom', 'cx', 'cy'])
+    wx = lambda sx: camk['cx'] + (sx - 540) / camk['zoom']
+    wy = lambda sy: camk['cy'] + (sy - 960) / camk['zoom']
+    spec['props'].append({'type': 'bars', 'id': 'chart', 'x': wx(200), 'y': render.Scene(spec).ground,
+                          'w': 190, 'gap': 100, 'max_h': 500, 'heights': [1.0, 1.0],
+                          'color': '#3a4152', 'top': '#5f6a80',
+                          'keys': [{'t': 0.0, 'reveal': 1.0}]})
+    S = render.Scene(spec)
+    J = S.figure_joints(spec['figure'], T)
+    hard, _dg = S.validate_frame(T, J)
+    assert not [h for h in hard if h.startswith('label-')], hard
+    b = S.bar_rects(T)[0]['box']
+    cam = render.Camera(camk['zoom'], camk['cx'], camk['cy'], S.W, S.H)
+    bx0, by0 = cam((b[0], b[1]))
+    S.label_pos = lambda it, JJ, cc: (bx0 + 6.0, by0 + 80.0 + it.get('rise', 0.0))
+    hard, _dg = S.validate_frame(T, J)
+    assert [h for h in hard if h.startswith('label-over-bar')], hard
+
+
+def test_label_below_ground_is_hard():
+    """a label in the floor reads as a caption in the ground; it may never fall
+    below the ground line"""
+    spec = _label_scene()
+    S = render.Scene(spec)
+    J = S.figure_joints(spec['figure'], T)
+    camk = render.keyed(spec['camera']['keys'], T, ['zoom', 'cx', 'cy'])
+    gy = (S.ground - camk['cy']) * camk['zoom'] + S.H / 2.0
+    S.label_pos = lambda it, JJ, cc: (60.0, gy + 40.0)
+    hard, _dg = S.validate_frame(T, J)
+    assert [h for h in hard if h.startswith('label-below-ground')], hard
+
+
+def test_prop_over_text_is_hard():
+    """a prop may not cross a line the viewer is reading"""
+    spec = _text_scene()
+    S = render.Scene(spec)
+    zy = S.text_geo['zone_y']
+    camk = render.keyed(spec['camera']['keys'], T, ['zoom', 'cx', 'cy'])
+    wx = lambda sx: camk['cx'] + (sx - 540) / camk['zoom']
+    wy = lambda sy: camk['cy'] + (sy - 960) / camk['zoom']
+    spec['props'].append({'type': 'box', 'id': 'intruder',
+                          'x': wx(300), 'y': wy(zy - 60),
+                          'w': 200, 'h': 120, 'color': '#101218', 'edge': '#cfd2db'})
+    S = render.Scene(spec)
+    J = S.figure_joints(spec['figure'], T)
+    hard, _dg = S.validate_frame(T, J)
+    assert [h for h in hard if h.startswith('prop-over-text')], hard
+
+
+def test_prop_cut_by_edge_is_hard():
+    """a prop on screen must be wholly on screen; a prop waiting off frame is fine"""
+    spec = _text_scene()
+    camk = render.keyed(spec['camera']['keys'], T, ['zoom', 'cx', 'cy'])
+    wx = lambda sx: camk['cx'] + (sx - 540) / camk['zoom']
+    wy = lambda sy: camk['cy'] + (sy - 960) / camk['zoom']
+    off = {'type': 'box', 'id': 'waiting', 'x': wx(1600), 'y': wy(400),
+           'w': 200, 'h': 120, 'color': '#101218', 'edge': '#cfd2db'}
+    spec['props'].append(dict(off))
+    S = render.Scene(spec)
+    J = S.figure_joints(spec['figure'], T)
+    hard, _dg = S.validate_frame(T, J)
+    assert not [h for h in hard if h.startswith('prop-cut-by-edge')], hard
+    # straddle the right edge
+    spec['props'][-1] = dict(off, x=wx(960))
+    S = render.Scene(spec)
+    J = S.figure_joints(spec['figure'], T)
+    hard, _dg = S.validate_frame(T, J)
+    assert [h for h in hard if h.startswith('prop-cut-by-edge')], hard
+
+
+def test_prop_may_not_carry_readable_text():
+    """a prop with baked text is a second text system, so it fails the build"""
+    spec = _text_scene()
+    spec['props'].append({'type': 'flag', 'id': 'sign', 'x': 300, 'y': 1200, 'h': 300,
+                          'label': 'STAY', 'color': '#e8e8ee'})
+    S = render.Scene(spec)
+    J = S.figure_joints(spec['figure'], T)
+    hard, _dg = S.validate_frame(T, J)
+    assert [h for h in hard if h.startswith('prop-carries-text')], hard
+
+
+TESTS = [v for k, v in sorted(globals().items()) if k.startswith('test_')]
+
+
+def main():
+    bad = 0
+    for t in TESTS:
+        try:
+            t()
+            print('  ok   %s' % t.__name__)
+        except AssertionError as e:
+            bad += 1
+            print('  FAIL %s: %s' % (t.__name__, e))
+    print('%d/%d rules proved' % (len(TESTS) - bad, len(TESTS)))
+    return 1 if bad else 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

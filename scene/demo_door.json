@@ -1,0 +1,142 @@
+{
+  "name": "the_cost_of_waiting",
+  "fps": 30,
+  "duration": 8.0,
+  "size": [1080, 1920],
+  "ground": 1560,
+  "vignette": 0.55,
+  "palette": {
+    "bg": "#010103",
+    "bgBottom": "#0a0a10",
+    "accent": "#ffb04a",
+    "figure": "#f8f8f8"
+  },
+  "light": {
+    "color": "#ff9a3c",
+    "x": 905,
+    "y": 1230,
+    "radius": 720,
+    "keys": [
+      { "t": 0.0, "intensity": 0.34 },
+      { "t": 3.0, "intensity": 0.52 },
+      { "t": 6.4, "intensity": 0.72 },
+      { "t": 8.0, "intensity": 0.8 }
+    ]
+  },
+  "camera": {
+    "keys": [
+      { "t": 0.0, "zoom": 1.0, "cx": 540, "cy": 960 },
+      { "t": 8.0, "zoom": 1.14, "cx": 640, "cy": 1010 }
+    ]
+  },
+  "caption": {
+    "text": "THE COST OF WAITING",
+    "y": 104,
+    "size": 30,
+    "tracking": 9,
+    "color": "#ffffff",
+    "keys": [
+      { "t": 0.0, "opacity": 0.0 },
+      { "t": 0.7, "opacity": 1.0 }
+    ]
+  },
+  "watermark": {
+    "text": "STICK STUDIO",
+    "y": 1836,
+    "size": 16,
+    "tracking": 7,
+    "color": "#63636c",
+    "opacity": 0.85
+  },
+  "props": [
+    {
+      "type": "ground",
+      "y": 1560,
+      "color": "#08080c",
+      "line": "#22242c"
+    },
+    {
+      "type": "wall",
+      "x": 905,
+      "y": 1560,
+      "w": 390,
+      "h": 1040,
+      "color": "#14161d",
+      "edge": "#242833"
+    },
+    {
+      "type": "door",
+      "x": 905,
+      "y": 1560,
+      "w": 168,
+      "h": 470,
+      "frame": "#171922",
+      "color": "#04040a",
+      "light": "#ffb04a",
+      "keys": [
+        { "t": 0.0, "open": 0.03, "glow": 0.30 },
+        { "t": 2.6, "open": 0.06, "glow": 0.45 },
+        { "t": 6.2, "open": 0.30, "glow": 0.95 },
+        { "t": 8.0, "open": 0.42, "glow": 1.0 }
+      ]
+    },
+    {
+      "type": "scale",
+      "x": 268,
+      "y": 1560,
+      "h": 430,
+      "color": "#e8e8ee",
+      "labelA": "STAY",
+      "labelB": "GO",
+      "labelColor": "#8b90a0",
+      "keys": [
+        { "t": 0.0, "tilt": 0.0 },
+        { "t": 2.4, "tilt": 0.10 },
+        { "t": 6.8, "tilt": 0.34 }
+      ]
+    },
+    {
+      "type": "chart",
+      "x": 330,
+      "y": 962,
+      "w": 330,
+      "h": 178,
+      "color": "#dcdce4",
+      "drop": "#ff3b30",
+      "points": [
+        [0.00, 0.72], [0.06, 0.86], [0.12, 0.70], [0.19, 0.80], [0.25, 0.62],
+        [0.32, 0.74], [0.38, 0.58], [0.45, 0.66], [0.52, 0.50], [0.58, 0.60],
+        [0.65, 0.44], [0.71, 0.52], [0.78, 0.34], [0.84, 0.42], [0.90, 0.20],
+        [0.96, 0.06], [1.00, 0.14]
+      ],
+      "labels": [
+        ["A BAD DAY", 0.02, 1.06, "#ffffff"],
+        ["IS NOT A BAD LIFE", 0.02, 0.90, "#ffb04a"]
+      ],
+      "keys": [
+        { "t": 0.0, "reveal": 0.0 },
+        { "t": 1.2, "reveal": 0.18 },
+        { "t": 7.4, "reveal": 1.0 }
+      ]
+    }
+  ],
+  "figure": {
+    "clip": "walk",
+    "x": 175,
+    "y": 1560,
+    "scale": 1.18,
+    "lw": 8.0,
+    "color": "#f8f8f8",
+    "keys": [
+      { "t": 0.0, "x": 175 },
+      { "t": 0.8, "x": 235 },
+      { "t": 6.2, "x": 700 },
+      { "t": 7.2, "x": 745 }
+    ],
+    "stand": [
+      { "t": 0.0, "w": 0.0 },
+      { "t": 6.25, "w": 0.0 },
+      { "t": 7.0, "w": 1.0 }
+    ]
+  }
+}
