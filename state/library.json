@@ -29,6 +29,39 @@
    ],
    "length_s": 24.0
   },
+  "mp4_url": "https://github.com/mostafaelgendy4/stick-studio/releases/download/v-2026-12-09-discipline-vs-motivation-4/video.mp4",
+  "project_url": "https://github.com/mostafaelgendy4/stick-studio/releases/download/v-2026-12-09-discipline-vs-motivation-4/project.zip"
+ },
+ {
+  "title": "Discipline vs Motivation",
+  "topic": "discipline vs motivation",
+  "seconds": 24.0,
+  "text": "TITLE\nDiscipline vs Motivation\n\nDESCRIPTION\nTwo figures, one ground, twelve seconds.\n\nMade from one line of text: \"discipline vs motivation\".\n\nMotion data: CMU Graphics Lab Motion Capture Database. free for research and commercial use, no restrictions on the original dataset (BVH conversion by Bruce Hahne) Source: https://github.com/una-dinosauria/cmu-mocap\nClips used (CMU Graphics Lab Motion Capture Database): run = 16_35; walk = 07_01\n",
+  "chosen": {
+   "archetype": "versus",
+   "because": "the format is two figures against each other, and the topic names both sides",
+   "figures": [
+    {
+     "id": "A",
+     "side": "DISCIPLINE",
+     "clip": "cmu 07_01 walk",
+     "does": "keeps walking"
+    },
+    {
+     "id": "B",
+     "side": "MOTIVATION",
+     "clip": "cmu 16_35 run",
+     "does": "runs, then stops"
+    }
+   ],
+   "missing": [
+    "the live number between them",
+    "a label on each figure",
+    "a twist that turns, not just stops",
+    "60 fps"
+   ],
+   "length_s": 24.0
+  },
   "mp4_url": "https://github.com/mostafaelgendy4/stick-studio/releases/download/v-2026-12-09-discipline-vs-motivation-3/video.mp4",
   "project_url": "https://github.com/mostafaelgendy4/stick-studio/releases/download/v-2026-12-09-discipline-vs-motivation-3/project.zip"
  },
