@@ -2,35 +2,877 @@
  "_source": "MASTER PROMPT V5, the 30-topic idea library (part 2, step 2a). Reworded into fields the studio can render and test; the ideas, characters and twists are the spec's.",
  "_fields": "id, title, characters [name, mindset], arena, hud, twist, hook, visual, tags",
  "topics": [
-  {"id": "best-over-a-year", "title": "WHO BECOMES THE BEST?", "characters": [["TALENT", "starts at 40 and stops improving around day 60"], ["HARD WORK", "burns out around day 150"], ["CONSISTENCY", "never skips a practice"]], "arena": "basketball free throws, one session a day for 365 days", "hud": "skill score, 0 to 100", "twist": "talent leads early and freezes, hard work closes and fades, consistency passes both", "hook": "the one who never skipped is the one still standing", "visual": "three figures on one line, a ball arcing, the skill bar climbing unevenly", "tags": ["skill", "year", "practice", "fade"]},
-  {"id": "the-4am-run", "title": "WHO FINISHES THE RUN?", "characters": [["COMFORT", "goes back to bed when the rain starts"], ["DISCIPLINE", "stops at 30 km"], ["OBSESSION", "finishes despite exhaustion"]], "arena": "a 42 km run on a freezing 4 AM road", "hud": "kilometres, 0 to 42", "twist": "rain arrives at 8 km and takes comfort out of the race, discipline dies at 30, obsession grinds to 42", "hook": "the road does not care how you feel about it", "visual": "one long road, rain streaks, a distance counter climbing, one figure walking alone at the end", "tags": ["distance", "weather", "endurance", "quit"]},
-  {"id": "the-barbell", "title": "WHO LIFTS IT?", "characters": [["LAZY", "quits after three reps"], ["REVENGE", "lifts harder the more it is laughed at"]], "arena": "a barbell that gains 10 kg every round", "hud": "repetitions and kilograms", "twist": "lazy walks off at three reps, revenge keeps lifting with a red glow and the bubble THEY LAUGHED", "hook": "the weight goes up until only spite is left", "visual": "a bar bending under plates, a counter of reps and kilos, one figure growing brighter as the bar grows heavier", "tags": ["load", "strength", "spite", "quit"]},
-  {"id": "the-gap", "title": "WHO CROSSES THE GAP?", "characters": [["OVERTHINKING", "keeps drawing plans and never moves"], ["ACTION", "falls once"], ["FEARLESS", "makes the jump"]], "arena": "breaking platforms above a dangerous gap", "hud": "platforms crossed", "twist": "overthinking fills the frame with plans, action loses a platform, fearless clears the last jump", "hook": "the plan is not the crossing", "visual": "floating platforms, a dark drop, one figure scribbling, one figure in the air", "tags": ["gap", "jump", "planning", "fall"]},
-  {"id": "hundred-days", "title": "WHO SURVIVES 100 DAYS?", "characters": [["MOTIVATION", "sprints for eight days and disappears"], ["DISCIPLINE", "misses a weekend"], ["CONSISTENCY", "never skips a day"]], "arena": "a road marked with day numbers from 1 to 100", "hud": "streak days", "twist": "motivation burns out at day 8, discipline drops a weekend, consistency reaches 100", "hook": "starting is easy, the streak is not", "visual": "day numbers passing underfoot, a streak counter, one figure gone by day 10", "tags": ["streak", "days", "habit", "quit"]},
-  {"id": "the-tower", "title": "WHO BUILDS THE TALLEST TOWER?", "characters": [["ARROGANCE", "skips the foundation"], ["HUMILITY", "asks a mentor first"]], "arena": "stacking blocks into a tower", "hud": "height and foundation percentage", "twist": "arrogance builds fast and collapses at the top, humility builds slow and stands", "hook": "the part nobody sees is the part that holds", "visual": "two towers rising, one leaning, a foundation gauge falling", "tags": ["build", "height", "collapse", "foundation"]},
-  {"id": "the-tree", "title": "WHO GROWS THE TREE?", "characters": [["IMPATIENCE", "digs the seed up to check it"], ["PERFECTIONISM", "keeps replanting"], ["PATIENCE", "waits"]], "arena": "planting a seed and watering it", "hud": "growth in centimetres", "twist": "impatience kills what it checks, perfectionism never gets past planting, patience ends under a tree", "hook": "nothing grows on the day you look", "visual": "a seed, a sprout, a trunk, one figure kneeling with a trowel", "tags": ["growth", "time", "patience", "restart"]},
-  {"id": "the-tightrope", "title": "WHO CROSSES THE ROPE?", "characters": [["FEAR", "refuses the first step"], ["DESPERATION", "runs too fast and falls in a gust"], ["COURAGE", "crosses slowly"]], "arena": "a tightrope in strong wind", "hud": "metres crossed", "twist": "fear never leaves the platform, desperation falls at the gust, courage arrives", "hook": "slow is the only way across", "visual": "a rope over black, wind lines, one figure mid-rope with arms out", "tags": ["balance", "height", "wind", "fall"]},
-  {"id": "the-wall", "title": "WHO CLIMBS THE WALL?", "characters": [["EXCUSES", "says NOT TODAY"], ["RESPONSIBILITY", "says MY FAULT. FIXING IT."], ["DETERMINATION", "keeps climbing after falling"]], "arena": "a wall that gets harder at every level", "hud": "height", "twist": "excuses stays at the base, responsibility climbs and slips, determination goes over", "hook": "the wall does not move, you do", "visual": "a tall wall with holds, a height counter, one figure falling and re-gripping", "tags": ["climb", "height", "fall", "quit"]},
-  {"id": "the-star", "title": "WHO REACHES THE STAR?", "characters": [["DREAMER", "lies down and watches the star"], ["DOER", "stacks bricks"], ["ACHIEVER", "builds from a blueprint"]], "arena": "a star in the sky with no staircase", "hud": "steps built", "twist": "dreamer never stands, doer builds without a plan and topples, achiever's staircase reaches the star", "hook": "wanting it is not building it", "visual": "a single star, a staircase growing toward it, one figure on the ground", "tags": ["build", "height", "planning", "reach"]},
-  {"id": "one-coin", "title": "WHO BUILDS WEALTH?", "characters": [["POOR", "spends the coin"], ["RICH", "invests it"], ["BILLIONAIRE", "builds a system that multiplies it"]], "arena": "one gold coin and ten years", "hud": "net worth", "twist": "poor is back to nothing, rich compounds slowly, billionaire's system outruns them both", "hook": "the coin was never the point", "visual": "coins stacking, a net worth counter, one figure standing still", "tags": ["money", "compounding", "year", "system"]},
-  {"id": "ten-years", "title": "WHO WINS IN 10 YEARS?", "characters": [["SHORT TERM", "takes the candy now"], ["LONG TERM", "plants the seed"]], "arena": "ten years measured out on one line", "hud": "year 1 to 10", "twist": "short term rises fast and flattens, long term stays flat for three years then climbs away", "hook": "flat is not the same as finished", "visual": "two lines on a dark field, a year counter, one line bending upward", "tags": ["money", "compounding", "year", "patience"]},
-  {"id": "the-tank", "title": "WHO FILLS THE TANK?", "characters": [["HARD WORKER", "carries buckets"], ["SMART WORKER", "builds a pipe"], ["STRATEGIC THINKER", "finds a river and builds a canal"]], "arena": "a large tank that has to be filled", "hud": "litres", "twist": "buckets fill slowly and stop when the worker tires, the pipe runs steady, the canal fills it fast", "hook": "effort is not the same as flow", "visual": "a tank with a level gauge, a figure carrying, a pipe appearing", "tags": ["fill", "volume", "system", "effort"]},
-  {"id": "the-desert", "title": "WHO CROSSES THE DESERT?", "characters": [["QUITTER", "sits down on day two"], ["SURVIVOR", "reaches halfway"], ["WINNER", "rations the water and completes it"]], "arena": "a desert crossing with limited water", "hud": "kilometres and water percentage", "twist": "quitter stops early, survivor runs dry at halfway, winner arrives with an empty bottle", "hook": "the bottle decides who finishes", "visual": "dunes, a water gauge falling, one figure sitting in the sand", "tags": ["distance", "resource", "quit", "ration"]},
-  {"id": "the-summit", "title": "WHO REACHES THE SUMMIT?", "characters": [["UNSTOPPABLE", "falls seven times and gets up every time"]], "arena": "a mountain climbed in a storm", "hud": "altitude and fall count", "twist": "seven falls, seven stands, the summit reached with a red glow", "hook": "the count that matters is the stands, not the falls", "visual": "a slope, snow lines, a figure on one knee and then upright", "tags": ["climb", "height", "fall", "weather"]},
-  {"id": "stair-or-rocket", "title": "WHO WINS IN 365 DAYS?", "characters": [["ONE PERCENT", "climbs a staircase slowly"], ["INSTANT SUCCESS", "launches like a rocket"]], "arena": "a staircase beside a launch pad", "hud": "skill", "twist": "the rocket peaks in a week and crashes, the staircase reaches 37.8 times the start by day 365", "hook": "the fast start is the whole story for the rocket", "visual": "stairs climbing left to right, a rocket arc rising and falling", "tags": ["growth", "year", "compounding", "crash"]},
-  {"id": "the-deep", "title": "WHO SWIMS THE DEEPEST?", "characters": [["COMFORT ZONE", "stays near the shore"], ["GROWTH ZONE", "learns as it goes deeper"], ["DANGER ZONE", "goes deep without preparation and sinks"]], "arena": "an ocean that gets deeper as it goes", "hud": "depth in metres and skill", "twist": "comfort never leaves the shallows, danger sinks past its skill, growth reaches the floor", "hook": "depth is a skill before it is a place", "visual": "a depth gauge, water darkening, one figure sinking with arms out", "tags": ["depth", "skill", "risk", "sink"]},
-  {"id": "flying-coins", "title": "WHO GETS RICH?", "characters": [["CHASER", "runs after flying coins"], ["BUILDER", "plants a money tree"]], "arena": "coins in the air above a bare field", "hud": "net worth and year", "twist": "the chaser tires with nothing to show, the tree starts dropping coins", "hook": "you cannot catch what you should be growing", "visual": "coins arcing overhead, a tree growing, a net worth counter", "tags": ["money", "growth", "year", "chase"]},
-  {"id": "the-forest", "title": "WHO REACHES THE CITY?", "characters": [["FOLLOWER", "follows footprints into a dead end"], ["LEADER", "makes a path"], ["INNOVATOR", "finds a shortcut"]], "arena": "a dense forest with a city beyond it", "hud": "distance and followers", "twist": "the follower's footprints loop back, the leader's path is long, the shortcut wins", "hook": "the footprints were never the way", "visual": "trees in silhouette, a distance counter, one figure doubling back", "tags": ["path", "distance", "choice", "dead end"]},
-  {"id": "the-marathon", "title": "WHO FINISHES THE MARATHON?", "characters": [["NO PROGRESS", "runs on a treadmill"], ["SLOW", "moves forward gradually"], ["RAPID", "runs on a system"]], "arena": "a marathon course", "hud": "kilometres", "twist": "the treadmill runner sweats in place, slow arrives, rapid arrives first, and the last frame says SLOW BEATS NONE", "hook": "moving is not the same as moving forward", "visual": "a road, a treadmill under one figure, a kilometre counter", "tags": ["distance", "system", "progress", "effort"]},
-  {"id": "the-course", "title": "WHO ESCAPES THE COURSE?", "characters": [["STRONGEST", "breaks the boulder and stops at the gap"], ["FASTEST", "crosses the gap and cannot open the door"], ["SMARTEST", "uses a lever and clears it"]], "arena": "three obstacles: a boulder wall, a gap, a locked door", "hud": "STR, SPD and IQ", "twist": "each specialist dies at the next obstacle, the generalist finishes", "hook": "the course was built for the one who adapts", "visual": "three obstacles in a row, three stat bars, one figure at the door", "tags": ["obstacle", "skill", "gap", "puzzle"]},
-  {"id": "the-long-round", "title": "WHO LASTS THE LONGEST?", "characters": [["SPEED", "wins the first 100 metres"], ["STRENGTH", "stops at 5 km"], ["ENDURANCE", "keeps going"]], "arena": "a run with a load while the track gets longer every round", "hud": "distance and fatigue percentage", "twist": "speed leads and fades, strength quits at 5 km, endurance is still moving when the track stops growing", "hook": "the race is longer than the sprint", "visual": "a track stretching, a fatigue gauge, a figure carrying a pack", "tags": ["distance", "load", "fatigue", "endurance"]},
-  {"id": "the-island", "title": "WHO SURVIVES THE ISLAND?", "characters": [["SOLO", "does everything alone and exhausts"], ["TEAM", "divides the tasks"], ["STRATEGIST", "plans resources first"]], "arena": "an island through one night of heavy rain", "hud": "day and resources", "twist": "solo collapses at the fire, the team shares the work, the strategist has shelter before dark", "hook": "survival is a division of labour", "visual": "rain, a failing fire, a resource gauge", "tags": ["survival", "resource", "night", "team"]},
-  {"id": "the-bridge", "title": "WHO CROSSES THE BRIDGE?", "characters": [["FEARFUL", "never starts"], ["RECKLESS", "jumps without checking and falls"], ["FEARLESS", "checks the bridge and crosses"]], "arena": "a collapsing bridge with missing sections", "hud": "planks remaining", "twist": "fearful stays, reckless drops through a hole, fearless tests each plank", "hook": "the bridge rewards the one who looks", "visual": "a rope bridge with gaps, planks falling, a plank counter", "tags": ["bridge", "gap", "fall", "check"]},
-  {"id": "the-log", "title": "WHO HOLDS THE WEIGHT?", "characters": [["WEAK", "falls at 20 kg"], ["TRAINED", "stops at 80 kg"], ["UNBREAKABLE", "carries 200 kg with cracks showing"]], "arena": "carrying logs up a mountain while each round gets heavier", "hud": "kilograms", "twist": "the weak drop out early, the trained stop, the unbreakable keeps climbing with a red glow", "hook": "the body breaks before the will admits it", "visual": "a slope, a log on the shoulder, a kilo counter", "tags": ["load", "strength", "climb", "quit"]},
-  {"id": "the-archer", "title": "WHO HITS THE TARGET?", "characters": [["BEGINNER", "misses"], ["EXPERIENCED", "stays consistent"], ["MASTER", "closes their eyes and splits an arrow"]], "arena": "an archer with 100 arrows", "hud": "accuracy percentage", "twist": "accuracy climbs from nothing to a split arrow", "hook": "the target never moves, the archer does", "visual": "a target in the dark, arrows landing, an accuracy counter", "tags": ["skill", "aim", "practice", "precision"]},
-  {"id": "the-snow", "title": "WHO SURVIVES THE SNOW?", "characters": [["ONE DAY", "exhausts during the first night"], ["THIRTY DAYS", "runs out of food"], ["ONE HUNDRED DAYS", "survives with a red glow"]], "arena": "a frozen mountain", "hud": "days, temperature and food", "twist": "each limit is a number, and only one number is big enough", "hook": "the mountain counts days, not intentions", "visual": "snow lines, a temperature gauge, a day counter", "tags": ["survival", "weather", "resource", "days"]},
-  {"id": "ten-metres", "title": "WHO CLEARS THE WALL?", "characters": [["ONE ATTEMPT", "tries once and leaves"], ["TEN ATTEMPTS", "stops after ten"], ["NEVER GIVE UP", "clears it on attempt 87"]], "arena": "a 10 metre wall", "hud": "attempts and height", "twist": "the attempt counter keeps running after the others have gone", "hook": "the wall only counts the ones who came back", "visual": "a wall, an attempt counter climbing to 87, one figure walking off", "tags": ["climb", "height", "attempt", "quit"]},
-  {"id": "the-hill", "title": "WHO REACHES THE CITY ON THE HILL?", "characters": [["CLIMBER", "goes down and back up through the gap"], ["RUNNER", "takes a long detour"], ["BUILDER", "builds a bridge that lets everyone cross"]], "arena": "a city on a hill across a deep gap", "hud": "progress percentage", "twist": "two figures arrive alone, the builder's bridge carries the rest", "hook": "the shortest path and the best path are different", "visual": "a hill with a lit city, a gap, a bridge growing across it", "tags": ["path", "build", "gap", "reach"]},
-  {"id": "the-stone-wall", "title": "WHO BREAKS THE WALL?", "characters": [["STRENGTH", "hits hard and injures their hands"], ["TECHNIQUE", "finds the weak points"], ["WILLPOWER", "keeps striking until it breaks"]], "arena": "a solid stone wall", "hud": "crack percentage", "twist": "force stops with broken hands, technique opens a line, willpower finishes it", "hook": "the wall breaks where the crack starts", "visual": "a stone wall, a crack gauge, one figure mid-swing", "tags": ["break", "force", "skill", "obstacle"]}
+  {
+   "id": "best-over-a-year",
+   "title": "WHO BECOMES THE BEST?",
+   "characters": [
+    [
+     "TALENT",
+     "starts at 40 and stops improving around day 60"
+    ],
+    [
+     "HARD WORK",
+     "burns out around day 150"
+    ],
+    [
+     "CONSISTENCY",
+     "never skips a practice"
+    ]
+   ],
+   "arena": "basketball free throws, one session a day for 365 days",
+   "hud": "skill score, 0 to 100",
+   "twist": "talent leads early and freezes, hard work closes and fades, consistency passes both",
+   "hook": "the one who never skipped is the one still standing",
+   "visual": "three figures on one line, a ball arcing, the skill bar climbing unevenly",
+   "tags": [
+    "skill",
+    "year",
+    "practice",
+    "fade"
+   ],
+   "arena_line": "365 days. One shot a day."
+  },
+  {
+   "id": "the-4am-run",
+   "title": "WHO FINISHES THE RUN?",
+   "characters": [
+    [
+     "COMFORT",
+     "goes back to bed when the rain starts"
+    ],
+    [
+     "DISCIPLINE",
+     "stops at 30 km"
+    ],
+    [
+     "OBSESSION",
+     "finishes despite exhaustion"
+    ]
+   ],
+   "arena": "a 42 km run on a freezing 4 AM road",
+   "hud": "kilometres, 0 to 42",
+   "twist": "rain arrives at 8 km and takes comfort out of the race, discipline dies at 30, obsession grinds to 42",
+   "hook": "the road does not care how you feel about it",
+   "visual": "one long road, rain streaks, a distance counter climbing, one figure walking alone at the end",
+   "tags": [
+    "distance",
+    "weather",
+    "endurance",
+    "quit"
+   ],
+   "arena_line": "42 km. 4 AM. Freezing."
+  },
+  {
+   "id": "the-barbell",
+   "title": "WHO LIFTS IT?",
+   "characters": [
+    [
+     "LAZY",
+     "quits after three reps"
+    ],
+    [
+     "REVENGE",
+     "lifts harder the more it is laughed at"
+    ]
+   ],
+   "arena": "a barbell that gains 10 kg every round",
+   "hud": "repetitions and kilograms",
+   "twist": "lazy walks off at three reps, revenge keeps lifting with a red glow and the bubble THEY LAUGHED",
+   "hook": "the weight goes up until only spite is left",
+   "visual": "a bar bending under plates, a counter of reps and kilos, one figure growing brighter as the bar grows heavier",
+   "tags": [
+    "load",
+    "strength",
+    "spite",
+    "quit"
+   ],
+   "arena_line": "The bar gains 10 kg every round."
+  },
+  {
+   "id": "the-gap",
+   "title": "WHO CROSSES THE GAP?",
+   "characters": [
+    [
+     "OVERTHINKING",
+     "keeps drawing plans and never moves"
+    ],
+    [
+     "ACTION",
+     "falls once"
+    ],
+    [
+     "FEARLESS",
+     "makes the jump"
+    ]
+   ],
+   "arena": "breaking platforms above a dangerous gap",
+   "hud": "platforms crossed",
+   "twist": "overthinking fills the frame with plans, action loses a platform, fearless clears the last jump",
+   "hook": "the plan is not the crossing",
+   "visual": "floating platforms, a dark drop, one figure scribbling, one figure in the air",
+   "tags": [
+    "gap",
+    "jump",
+    "planning",
+    "fall"
+   ],
+   "arena_line": "Platforms break under you. The gap stays."
+  },
+  {
+   "id": "hundred-days",
+   "title": "WHO SURVIVES 100 DAYS?",
+   "characters": [
+    [
+     "MOTIVATION",
+     "sprints for eight days and disappears"
+    ],
+    [
+     "DISCIPLINE",
+     "misses a weekend"
+    ],
+    [
+     "CONSISTENCY",
+     "never skips a day"
+    ]
+   ],
+   "arena": "a road marked with day numbers from 1 to 100",
+   "hud": "streak days",
+   "twist": "motivation burns out at day 8, discipline drops a weekend, consistency reaches 100",
+   "hook": "starting is easy, the streak is not",
+   "visual": "day numbers passing underfoot, a streak counter, one figure gone by day 10",
+   "tags": [
+    "streak",
+    "days",
+    "habit",
+    "quit"
+   ],
+   "arena_line": "100 days marked on one road."
+  },
+  {
+   "id": "the-tower",
+   "title": "WHO BUILDS THE TALLEST TOWER?",
+   "characters": [
+    [
+     "ARROGANCE",
+     "skips the foundation"
+    ],
+    [
+     "HUMILITY",
+     "asks a mentor first"
+    ]
+   ],
+   "arena": "stacking blocks into a tower",
+   "hud": "height and foundation percentage",
+   "twist": "arrogance builds fast and collapses at the top, humility builds slow and stands",
+   "hook": "the part nobody sees is the part that holds",
+   "visual": "two towers rising, one leaning, a foundation gauge falling",
+   "tags": [
+    "build",
+    "height",
+    "collapse",
+    "foundation"
+   ],
+   "arena_line": "One block at a time. Nothing hidden."
+  },
+  {
+   "id": "the-tree",
+   "title": "WHO GROWS THE TREE?",
+   "characters": [
+    [
+     "IMPATIENCE",
+     "digs the seed up to check it"
+    ],
+    [
+     "PERFECTIONISM",
+     "keeps replanting"
+    ],
+    [
+     "PATIENCE",
+     "waits"
+    ]
+   ],
+   "arena": "planting a seed and watering it",
+   "hud": "growth in centimetres",
+   "twist": "impatience kills what it checks, perfectionism never gets past planting, patience ends under a tree",
+   "hook": "nothing grows on the day you look",
+   "visual": "a seed, a sprout, a trunk, one figure kneeling with a trowel",
+   "tags": [
+    "growth",
+    "time",
+    "patience",
+    "restart"
+   ],
+   "arena_line": "One seed. One watering can."
+  },
+  {
+   "id": "the-tightrope",
+   "title": "WHO CROSSES THE ROPE?",
+   "characters": [
+    [
+     "FEAR",
+     "refuses the first step"
+    ],
+    [
+     "DESPERATION",
+     "runs too fast and falls in a gust"
+    ],
+    [
+     "COURAGE",
+     "crosses slowly"
+    ]
+   ],
+   "arena": "a tightrope in strong wind",
+   "hud": "metres crossed",
+   "twist": "fear never leaves the platform, desperation falls at the gust, courage arrives",
+   "hook": "slow is the only way across",
+   "visual": "a rope over black, wind lines, one figure mid-rope with arms out",
+   "tags": [
+    "balance",
+    "height",
+    "wind",
+    "fall"
+   ],
+   "arena_line": "A tightrope in open wind."
+  },
+  {
+   "id": "the-wall",
+   "title": "WHO CLIMBS THE WALL?",
+   "characters": [
+    [
+     "EXCUSES",
+     "says NOT TODAY"
+    ],
+    [
+     "RESPONSIBILITY",
+     "says MY FAULT. FIXING IT."
+    ],
+    [
+     "DETERMINATION",
+     "keeps climbing after falling"
+    ]
+   ],
+   "arena": "a wall that gets harder at every level",
+   "hud": "height",
+   "twist": "excuses stays at the base, responsibility climbs and slips, determination goes over",
+   "hook": "the wall does not move, you do",
+   "visual": "a tall wall with holds, a height counter, one figure falling and re-gripping",
+   "tags": [
+    "climb",
+    "height",
+    "fall",
+    "quit"
+   ],
+   "arena_line": "The wall gets harder at every level."
+  },
+  {
+   "id": "the-star",
+   "title": "WHO REACHES THE STAR?",
+   "characters": [
+    [
+     "DREAMER",
+     "lies down and watches the star"
+    ],
+    [
+     "DOER",
+     "stacks bricks"
+    ],
+    [
+     "ACHIEVER",
+     "builds from a blueprint"
+    ]
+   ],
+   "arena": "a star in the sky with no staircase",
+   "hud": "steps built",
+   "twist": "dreamer never stands, doer builds without a plan and topples, achiever's staircase reaches the star",
+   "hook": "wanting it is not building it",
+   "visual": "a single star, a staircase growing toward it, one figure on the ground",
+   "tags": [
+    "build",
+    "height",
+    "planning",
+    "reach"
+   ],
+   "arena_line": "A star with no staircase under it."
+  },
+  {
+   "id": "one-coin",
+   "title": "WHO BUILDS WEALTH?",
+   "characters": [
+    [
+     "POOR",
+     "spends the coin"
+    ],
+    [
+     "RICH",
+     "invests it"
+    ],
+    [
+     "BILLIONAIRE",
+     "builds a system that multiplies it"
+    ]
+   ],
+   "arena": "one gold coin and ten years",
+   "hud": "net worth",
+   "twist": "poor is back to nothing, rich compounds slowly, billionaire's system outruns them both",
+   "hook": "the coin was never the point",
+   "visual": "coins stacking, a net worth counter, one figure standing still",
+   "tags": [
+    "money",
+    "compounding",
+    "year",
+    "system"
+   ],
+   "arena_line": "One coin. Ten years."
+  },
+  {
+   "id": "ten-years",
+   "title": "WHO WINS IN 10 YEARS?",
+   "characters": [
+    [
+     "SHORT TERM",
+     "takes the candy now"
+    ],
+    [
+     "LONG TERM",
+     "plants the seed"
+    ]
+   ],
+   "arena": "ten years measured out on one line",
+   "hud": "year 1 to 10",
+   "twist": "short term rises fast and flattens, long term stays flat for three years then climbs away",
+   "hook": "flat is not the same as finished",
+   "visual": "two lines on a dark field, a year counter, one line bending upward",
+   "tags": [
+    "money",
+    "compounding",
+    "year",
+    "patience"
+   ],
+   "arena_line": "Ten years measured on one line."
+  },
+  {
+   "id": "the-tank",
+   "title": "WHO FILLS THE TANK?",
+   "characters": [
+    [
+     "HARD WORKER",
+     "carries buckets"
+    ],
+    [
+     "SMART WORKER",
+     "builds a pipe"
+    ],
+    [
+     "STRATEGIC THINKER",
+     "finds a river and builds a canal"
+    ]
+   ],
+   "arena": "a large tank that has to be filled",
+   "hud": "litres",
+   "twist": "buckets fill slowly and stop when the worker tires, the pipe runs steady, the canal fills it fast",
+   "hook": "effort is not the same as flow",
+   "visual": "a tank with a level gauge, a figure carrying, a pipe appearing",
+   "tags": [
+    "fill",
+    "volume",
+    "system",
+    "effort"
+   ],
+   "arena_line": "One tank. Three ways to fill it."
+  },
+  {
+   "id": "the-desert",
+   "title": "WHO CROSSES THE DESERT?",
+   "characters": [
+    [
+     "QUITTER",
+     "sits down on day two"
+    ],
+    [
+     "SURVIVOR",
+     "reaches halfway"
+    ],
+    [
+     "WINNER",
+     "rations the water and completes it"
+    ]
+   ],
+   "arena": "a desert crossing with limited water",
+   "hud": "kilometres and water percentage",
+   "twist": "quitter stops early, survivor runs dry at halfway, winner arrives with an empty bottle",
+   "hook": "the bottle decides who finishes",
+   "visual": "dunes, a water gauge falling, one figure sitting in the sand",
+   "tags": [
+    "distance",
+    "resource",
+    "quit",
+    "ration"
+   ],
+   "arena_line": "A desert crossing with limited water."
+  },
+  {
+   "id": "the-summit",
+   "title": "WHO REACHES THE SUMMIT?",
+   "characters": [
+    [
+     "UNSTOPPABLE",
+     "falls seven times and gets up every time"
+    ]
+   ],
+   "arena": "a mountain climbed in a storm",
+   "hud": "altitude and fall count",
+   "twist": "seven falls, seven stands, the summit reached with a red glow",
+   "hook": "the count that matters is the stands, not the falls",
+   "visual": "a slope, snow lines, a figure on one knee and then upright",
+   "tags": [
+    "climb",
+    "height",
+    "fall",
+    "weather"
+   ],
+   "arena_line": "A mountain climbed in a storm."
+  },
+  {
+   "id": "stair-or-rocket",
+   "title": "WHO WINS IN 365 DAYS?",
+   "characters": [
+    [
+     "ONE PERCENT",
+     "climbs a staircase slowly"
+    ],
+    [
+     "INSTANT SUCCESS",
+     "launches like a rocket"
+    ]
+   ],
+   "arena": "a staircase beside a launch pad",
+   "hud": "skill",
+   "twist": "the rocket peaks in a week and crashes, the staircase reaches 37.8 times the start by day 365",
+   "hook": "the fast start is the whole story for the rocket",
+   "visual": "stairs climbing left to right, a rocket arc rising and falling",
+   "tags": [
+    "growth",
+    "year",
+    "compounding",
+    "crash"
+   ],
+   "arena_line": "A staircase beside a launch pad."
+  },
+  {
+   "id": "the-deep",
+   "title": "WHO SWIMS THE DEEPEST?",
+   "characters": [
+    [
+     "COMFORT ZONE",
+     "stays near the shore"
+    ],
+    [
+     "GROWTH ZONE",
+     "learns as it goes deeper"
+    ],
+    [
+     "DANGER ZONE",
+     "goes deep without preparation and sinks"
+    ]
+   ],
+   "arena": "an ocean that gets deeper as it goes",
+   "hud": "depth in metres and skill",
+   "twist": "comfort never leaves the shallows, danger sinks past its skill, growth reaches the floor",
+   "hook": "depth is a skill before it is a place",
+   "visual": "a depth gauge, water darkening, one figure sinking with arms out",
+   "tags": [
+    "depth",
+    "skill",
+    "risk",
+    "sink"
+   ],
+   "arena_line": "The deeper you go, the harder it gets."
+  },
+  {
+   "id": "flying-coins",
+   "title": "WHO GETS RICH?",
+   "characters": [
+    [
+     "CHASER",
+     "runs after flying coins"
+    ],
+    [
+     "BUILDER",
+     "plants a money tree"
+    ]
+   ],
+   "arena": "coins in the air above a bare field",
+   "hud": "net worth and year",
+   "twist": "the chaser tires with nothing to show, the tree starts dropping coins",
+   "hook": "you cannot catch what you should be growing",
+   "visual": "coins arcing overhead, a tree growing, a net worth counter",
+   "tags": [
+    "money",
+    "growth",
+    "year",
+    "chase"
+   ],
+   "arena_line": "Coins in the air above a bare field."
+  },
+  {
+   "id": "the-forest",
+   "title": "WHO REACHES THE CITY?",
+   "characters": [
+    [
+     "FOLLOWER",
+     "follows footprints into a dead end"
+    ],
+    [
+     "LEADER",
+     "makes a path"
+    ],
+    [
+     "INNOVATOR",
+     "finds a shortcut"
+    ]
+   ],
+   "arena": "a dense forest with a city beyond it",
+   "hud": "distance and followers",
+   "twist": "the follower's footprints loop back, the leader's path is long, the shortcut wins",
+   "hook": "the footprints were never the way",
+   "visual": "trees in silhouette, a distance counter, one figure doubling back",
+   "tags": [
+    "path",
+    "distance",
+    "choice",
+    "dead end"
+   ],
+   "arena_line": "A forest, with a city beyond it."
+  },
+  {
+   "id": "the-marathon",
+   "title": "WHO FINISHES THE MARATHON?",
+   "characters": [
+    [
+     "NO PROGRESS",
+     "runs on a treadmill"
+    ],
+    [
+     "SLOW",
+     "moves forward gradually"
+    ],
+    [
+     "RAPID",
+     "runs on a system"
+    ]
+   ],
+   "arena": "a marathon course",
+   "hud": "kilometres",
+   "twist": "the treadmill runner sweats in place, slow arrives, rapid arrives first, and the last frame says SLOW BEATS NONE",
+   "hook": "moving is not the same as moving forward",
+   "visual": "a road, a treadmill under one figure, a kilometre counter",
+   "tags": [
+    "distance",
+    "system",
+    "progress",
+    "effort"
+   ],
+   "arena_line": "26 miles of road."
+  },
+  {
+   "id": "the-course",
+   "title": "WHO ESCAPES THE COURSE?",
+   "characters": [
+    [
+     "STRONGEST",
+     "breaks the boulder and stops at the gap"
+    ],
+    [
+     "FASTEST",
+     "crosses the gap and cannot open the door"
+    ],
+    [
+     "SMARTEST",
+     "uses a lever and clears it"
+    ]
+   ],
+   "arena": "three obstacles: a boulder wall, a gap, a locked door",
+   "hud": "STR, SPD and IQ",
+   "twist": "each specialist dies at the next obstacle, the generalist finishes",
+   "hook": "the course was built for the one who adapts",
+   "visual": "three obstacles in a row, three stat bars, one figure at the door",
+   "tags": [
+    "obstacle",
+    "skill",
+    "gap",
+    "puzzle"
+   ],
+   "arena_line": "A wall, a gap, a locked door."
+  },
+  {
+   "id": "the-long-round",
+   "title": "WHO LASTS THE LONGEST?",
+   "characters": [
+    [
+     "SPEED",
+     "wins the first 100 metres"
+    ],
+    [
+     "STRENGTH",
+     "stops at 5 km"
+    ],
+    [
+     "ENDURANCE",
+     "keeps going"
+    ]
+   ],
+   "arena": "a run with a load while the track gets longer every round",
+   "hud": "distance and fatigue percentage",
+   "twist": "speed leads and fades, strength quits at 5 km, endurance is still moving when the track stops growing",
+   "hook": "the race is longer than the sprint",
+   "visual": "a track stretching, a fatigue gauge, a figure carrying a pack",
+   "tags": [
+    "distance",
+    "load",
+    "fatigue",
+    "endurance"
+   ],
+   "arena_line": "The track gets longer every round."
+  },
+  {
+   "id": "the-island",
+   "title": "WHO SURVIVES THE ISLAND?",
+   "characters": [
+    [
+     "SOLO",
+     "does everything alone and exhausts"
+    ],
+    [
+     "TEAM",
+     "divides the tasks"
+    ],
+    [
+     "STRATEGIST",
+     "plans resources first"
+    ]
+   ],
+   "arena": "an island through one night of heavy rain",
+   "hud": "day and resources",
+   "twist": "solo collapses at the fire, the team shares the work, the strategist has shelter before dark",
+   "hook": "survival is a division of labour",
+   "visual": "rain, a failing fire, a resource gauge",
+   "tags": [
+    "survival",
+    "resource",
+    "night",
+    "team"
+   ],
+   "arena_line": "One island. One night of rain."
+  },
+  {
+   "id": "the-bridge",
+   "title": "WHO CROSSES THE BRIDGE?",
+   "characters": [
+    [
+     "FEARFUL",
+     "never starts"
+    ],
+    [
+     "RECKLESS",
+     "jumps without checking and falls"
+    ],
+    [
+     "FEARLESS",
+     "checks the bridge and crosses"
+    ]
+   ],
+   "arena": "a collapsing bridge with missing sections",
+   "hud": "planks remaining",
+   "twist": "fearful stays, reckless drops through a hole, fearless tests each plank",
+   "hook": "the bridge rewards the one who looks",
+   "visual": "a rope bridge with gaps, planks falling, a plank counter",
+   "tags": [
+    "bridge",
+    "gap",
+    "fall",
+    "check"
+   ],
+   "arena_line": "The bridge loses a plank every step."
+  },
+  {
+   "id": "the-log",
+   "title": "WHO HOLDS THE WEIGHT?",
+   "characters": [
+    [
+     "WEAK",
+     "falls at 20 kg"
+    ],
+    [
+     "TRAINED",
+     "stops at 80 kg"
+    ],
+    [
+     "UNBREAKABLE",
+     "carries 200 kg with cracks showing"
+    ]
+   ],
+   "arena": "carrying logs up a mountain while each round gets heavier",
+   "hud": "kilograms",
+   "twist": "the weak drop out early, the trained stop, the unbreakable keeps climbing with a red glow",
+   "hook": "the body breaks before the will admits it",
+   "visual": "a slope, a log on the shoulder, a kilo counter",
+   "tags": [
+    "load",
+    "strength",
+    "climb",
+    "quit"
+   ],
+   "arena_line": "The logs get heavier up the mountain."
+  },
+  {
+   "id": "the-archer",
+   "title": "WHO HITS THE TARGET?",
+   "characters": [
+    [
+     "BEGINNER",
+     "misses"
+    ],
+    [
+     "EXPERIENCED",
+     "stays consistent"
+    ],
+    [
+     "MASTER",
+     "closes their eyes and splits an arrow"
+    ]
+   ],
+   "arena": "an archer with 100 arrows",
+   "hud": "accuracy percentage",
+   "twist": "accuracy climbs from nothing to a split arrow",
+   "hook": "the target never moves, the archer does",
+   "visual": "a target in the dark, arrows landing, an accuracy counter",
+   "tags": [
+    "skill",
+    "aim",
+    "practice",
+    "precision"
+   ],
+   "arena_line": "100 arrows. One target."
+  },
+  {
+   "id": "the-snow",
+   "title": "WHO SURVIVES THE SNOW?",
+   "characters": [
+    [
+     "ONE DAY",
+     "exhausts during the first night"
+    ],
+    [
+     "THIRTY DAYS",
+     "runs out of food"
+    ],
+    [
+     "ONE HUNDRED DAYS",
+     "survives with a red glow"
+    ]
+   ],
+   "arena": "a frozen mountain",
+   "hud": "days, temperature and food",
+   "twist": "each limit is a number, and only one number is big enough",
+   "hook": "the mountain counts days, not intentions",
+   "visual": "snow lines, a temperature gauge, a day counter",
+   "tags": [
+    "survival",
+    "weather",
+    "resource",
+    "days"
+   ],
+   "arena_line": "A frozen mountain. No shelter."
+  },
+  {
+   "id": "ten-metres",
+   "title": "WHO CLEARS THE WALL?",
+   "characters": [
+    [
+     "ONE ATTEMPT",
+     "tries once and leaves"
+    ],
+    [
+     "TEN ATTEMPTS",
+     "stops after ten"
+    ],
+    [
+     "NEVER GIVE UP",
+     "clears it on attempt 87"
+    ]
+   ],
+   "arena": "a 10 metre wall",
+   "hud": "attempts and height",
+   "twist": "the attempt counter keeps running after the others have gone",
+   "hook": "the wall only counts the ones who came back",
+   "visual": "a wall, an attempt counter climbing to 87, one figure walking off",
+   "tags": [
+    "climb",
+    "height",
+    "attempt",
+    "quit"
+   ],
+   "arena_line": "A 10 metre wall. How many tries?"
+  },
+  {
+   "id": "the-hill",
+   "title": "WHO REACHES THE CITY ON THE HILL?",
+   "characters": [
+    [
+     "CLIMBER",
+     "goes down and back up through the gap"
+    ],
+    [
+     "RUNNER",
+     "takes a long detour"
+    ],
+    [
+     "BUILDER",
+     "builds a bridge that lets everyone cross"
+    ]
+   ],
+   "arena": "a city on a hill across a deep gap",
+   "hud": "progress percentage",
+   "twist": "two figures arrive alone, the builder's bridge carries the rest",
+   "hook": "the shortest path and the best path are different",
+   "visual": "a hill with a lit city, a gap, a bridge growing across it",
+   "tags": [
+    "path",
+    "build",
+    "gap",
+    "reach"
+   ],
+   "arena_line": "A city on a hill across a deep gap."
+  },
+  {
+   "id": "the-stone-wall",
+   "title": "WHO BREAKS THE WALL?",
+   "characters": [
+    [
+     "STRENGTH",
+     "hits hard and injures their hands"
+    ],
+    [
+     "TECHNIQUE",
+     "finds the weak points"
+    ],
+    [
+     "WILLPOWER",
+     "keeps striking until it breaks"
+    ]
+   ],
+   "arena": "a solid stone wall",
+   "hud": "crack percentage",
+   "twist": "force stops with broken hands, technique opens a line, willpower finishes it",
+   "hook": "the wall breaks where the crack starts",
+   "visual": "a stone wall, a crack gauge, one figure mid-swing",
+   "tags": [
+    "break",
+    "force",
+    "skill",
+    "obstacle"
+   ],
+   "arena_line": "A stone wall that will not move."
+  }
  ]
 }

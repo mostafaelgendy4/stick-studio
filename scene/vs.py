@@ -242,16 +242,24 @@ def _story(rec, names):
     if len(names) == 2:
         intro = '%s against %s.' % (names[0], names[1])
         stop_slots = [(16.2, ACT_STOP - 0.2, names[0])]
-        climax_slot = (ACT_RUN + 1.2, ACT_RUN + 4.8)
+        climax_slot = (ACT_RUN + 1.2, ACT_RUN + 4.78)
     else:
         intro = '%s, %s and %s.' % (names[0], names[1], names[2])
-        stop_slots = [(16.0, 17.6, names[0]), (17.8, 19.4, names[1])]
-        climax_slot = (ACT_RUN + 1.2, ACT_RUN + 4.8)
-    items = [
-        {'role': 'statement', 'size': 36, 't0': 1.4, 't1': 6.6, 'line': intro},
-        {'role': 'statement', 'size': 36, 't0': climax_slot[0], 't1': climax_slot[1],
-         'line': _sentence(climax)},
-    ]
+        stop_slots = [(15.82, 17.62, names[0]), (17.64, 19.42, names[1])]
+        climax_slot = (ACT_RUN + 1.2, ACT_RUN + 4.78)
+    items = []
+    arena = _sentence(rec.get('arena_line') or '')
+    if arena:
+        # the hook, in the arena's own words, rewritten short enough to fit: a
+        # clip whose first line is only the cast list has nothing to hook on
+        items.append({'role': 'statement', 'size': 36, 't0': 1.2, 't1': 4.8,
+                      'line': arena})
+        items.append({'role': 'statement', 'size': 36, 't0': 5.0, 't1': 9.4,
+                      'line': intro})
+    else:
+        items.append({'role': 'statement', 'size': 36, 't0': 1.4, 't1': 6.6, 'line': intro})
+    items.append({'role': 'statement', 'size': 36, 't0': climax_slot[0],
+                  't1': climax_slot[1], 'line': _sentence(climax)})
     for t0, t1, name in stop_slots:
         items.append({'role': 'statement', 'size': 36, 't0': t0, 't1': t1,
                       'line': '%s stops.' % name})
@@ -260,9 +268,27 @@ def _story(rec, names):
     return items
 
 
+SPRINT, PACING = 'run', 'walk'
+
+
+def _clips(n):
+    """every lane sprints except the survivor's, which is on the pacing clip.
+
+    That is the film's argument, not an arrangement: the one still moving at the
+    end is the one who kept a pace. Derived from the lane count so a topic can
+    never hand the survivor lane a sprint by accident.
+    """
+    return [SPRINT] * (n - 1) + [PACING]
+
+
 def _names(chars, winner):
-    """left to right: the one who stops first, then any in between, then the survivor"""
-    return [c[0].upper() for i, c in enumerate(chars) if i != winner] + [chars[winner][0].upper()]
+    """left to right: the one who stops first, then any in between, then the survivor.
+
+    Set in normal case, first letter capital, because every statement is: a name
+    shouted in caps inside a sentence reads as a typo on a published frame.
+    """
+    order = [c[0] for i, c in enumerate(chars) if i != winner] + [chars[winner][0]]
+    return [n.strip().capitalize() for n in order]
 
 
 def build(topic='discipline vs motivation'):
@@ -272,10 +298,11 @@ def build(topic='discipline vs motivation'):
     names = _names(chars, rec['winner'])
     header = rec['title'].upper()
     counter = rec['counter']
+    clips = _clips(len(layout['boxes']))
     figs = [_figure(chr(65 + i), clip, lane, stop, layout['scale'], layout['lw'],
                     layout['drift'])
             for i, (clip, lane, stop) in
-            enumerate(zip(layout['clips'], layout['boxes'], layout['stops']))]
+            enumerate(zip(clips, layout['boxes'], layout['stops']))]
     spec = {
         'size': [1080, 1920],
         'fps': FPS,

@@ -114,7 +114,7 @@ def test_a_topic_record_reaches_the_picture():
     spec = vs.build(stage.record_for(t))
     assert spec['text']['header']['text'] == 'WHO GETS RICH?', spec['text']['header']
     lines = [i['line'] for i in spec['text']['items']]
-    assert any('CHASER' in l and 'BUILDER' in l for l in lines), lines
+    assert any('Chaser' in l and 'Builder' in l for l in lines), lines
     assert spec['hud']['unit'] == 'COINS', spec['hud']['unit']
     assert spec['hud']['keys'][-1]['v'] == 30, spec['hud']['keys'][-1]
     text.plan(spec)                                   # every line fits its slot
@@ -124,7 +124,7 @@ def test_the_survivor_is_the_one_left_at_the_end():
     t = {x['title']: x for x in stage.library()}['WHO GETS RICH?']
     spec = vs.build(stage.record_for(t))
     slam = [i['line'] for i in spec['text']['items'] if i['role'] == 'slam'][0]
-    assert slam == 'BUILDER.', slam
+    assert slam == 'Builder.', slam
 
 
 def test_a_three_character_topic_builds_three_lanes():
@@ -195,18 +195,74 @@ def test_a_fourth_character_is_refused():
         raise AssertionError('a fourth character was squeezed in')
 
 
+def _specs():
+    for title in ('WHO BECOMES THE BEST?', 'WHO GETS RICH?', 'WHO WINS IN 10 YEARS?',
+                  'WHO CROSSES THE GAP?', 'WHO LIFTS IT?'):
+        t = {x['title']: x for x in stage.library()}[title]
+        yield title, vs.build(stage.record_for(t))
+
+
 def test_every_statement_opens_on_a_capital_and_closes_on_a_full_stop():
     """the statements are the voice of a published channel; the casing cannot drift
     from topic to topic"""
-    for title in ('WHO BECOMES THE BEST?', 'WHO GETS RICH?', 'WHO WINS IN 10 YEARS?'):
-        t = {x['title']: x for x in stage.library()}[title]
-        spec = vs.build(stage.record_for(t))
+    for title, spec in _specs():
         for item in spec['text']['items']:
-            if item['role'] != 'statement':
+            if item['role'] not in ('statement', 'slam'):
                 continue
             line = item['line']
-            assert line[0].isupper(), (title, line)
-            assert line.endswith('.'), (title, line)
+            assert line[0].isupper() or line[0].isdigit(), (title, line)
+            assert line.endswith(('.', '?', '!')), (title, line)
+
+
+def test_no_statement_mixes_a_shouted_word_into_a_sentence():
+    """a name in caps inside a sentence reads as a typo on a published frame: either
+    the whole line is shouted or none of it is"""
+    for title, spec in _specs():
+        for item in spec['text']['items']:
+            if item['role'] not in ('statement', 'slam'):
+                continue
+            line = item['line']
+            shouted = [w for w in line.replace(',', ' ').split()
+                       if len(w.strip('.')) >= 3 and w.strip('.').isupper()]
+            assert not shouted, (title, line, shouted)
+
+
+def test_the_arena_leads_the_film_and_fits_its_budget():
+    """act one opens on the arena, not on the cast list: a clip whose only line is
+    who is standing there has no hook. Every topic carries a line short enough for
+    the slot, so nothing has to be dropped"""
+    for t in stage.library():
+        line = t.get('arena_line') or ''
+        assert line, t['title']
+        assert len(line) <= 43, (t['title'], line)
+        assert line[0].isupper() or line[0].isdigit(), (t['title'], line)
+        assert line.endswith(('.', '?', '!')), (t['title'], line)
+    for title, spec in _specs():
+        first = spec['text']['items'][0]
+        assert first['role'] == 'statement', title
+        assert first['t0'] <= 1.3, title
+
+
+def test_the_survivor_lane_is_the_pacing_clip_in_every_topic():
+    """the film argues that a pace outlasts a sprint, so the survivor is the figure
+    on the pacing clip in every topic; a sprinter in the survivor lane would tell
+    the opposite story"""
+    assert vs._clips(2) == [vs.SPRINT, vs.PACING]
+    assert vs._clips(3) == [vs.SPRINT, vs.SPRINT, vs.PACING]
+    built = 0
+    for t in stage.library():
+        try:
+            rec = stage.record_for(t)
+            if len(rec['characters']) < 2:
+                continue
+            spec = vs.build(rec)
+        except ValueError:
+            continue          # the scene layer refuses this topic for its own reasons
+        clips = [f['clip'] for f in spec['figures']]
+        assert clips[-1] == vs.PACING, (t['title'], clips)
+        assert all(c == vs.SPRINT for c in clips[:-1]), (t['title'], clips)
+        built += 1
+    assert built >= 10, built
 
 
 def test_the_closing_questions_are_the_specs_words():

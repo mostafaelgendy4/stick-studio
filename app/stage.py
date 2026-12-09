@@ -190,6 +190,7 @@ def record_for(topic, action=None, seed=None):
     chars = topic.get('characters') or []
     return {'title': topic['title'], 'hud': topic.get('hud', ''),
             'arena': topic.get('arena', ''),
+            'arena_line': topic.get('arena_line', ''),
             'winner': len(chars) - 1,
             'characters': [list(c) for c in chars],
             'action': {'name': a['name'].lower(), 'climax': a['climax'], 'why': a['why']}}
