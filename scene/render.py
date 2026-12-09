@@ -613,7 +613,8 @@ class Scene:
     def figure_joints(self, spec, t):
         fx = self.figure_x(spec, t)
         sc = spec.get('scale', 1.0)
-        p = rig.clip_pose_at(spec.get('clip', 'walk'), t * spec.get('speed', 1.0))
+        p = rig.clip_pose_at(spec.get('clip', 'walk'), t * spec.get('speed', 1.0),
+                             spec.get('arm_cap'))
         w = keyed(spec.get('stand', []), t, ['w']).get('w', 0.0)
         if w > 0:
             # the weight may overshoot a little past the settled pose: that overshoot

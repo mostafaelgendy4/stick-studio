@@ -192,6 +192,11 @@ def _figure(fid, clip, lane, stop_at, scale, lw, drift=50.0):
     x = (lane[0] + lane[1]) / 2.0 - _painted_centre(clip)
     fig = {'id': fid, 'clip': clip, 'speed': 1.0, 'scale': scale, 'lw': lw,
            'color': '#f4f5f7', 'keys': [{'t': 0.0, 'x': round(x, 2)}]}
+    if scale < 1.2:
+        # at a small figure there is not enough arm for a bend to read: the forearm
+        # at the two-lane angle looks like a bar off the chest, so the forearm is
+        # brought closer to vertical rather than the arm pulled into the body
+        fig['arm_cap'] = 26.0
     if stop_at is None:
         fig['keys'].append({'t': DUR, 'x': round(x + drift, 2)})
     else:
@@ -202,6 +207,18 @@ def _figure(fid, clip, lane, stop_at, scale, lw, drift=50.0):
                         {'t': stop_at + 0.75, 'w': 1.09},
                         {'t': stop_at + 1.45, 'w': 1.0}]
     return fig
+
+
+def _sentence(line):
+    """the house voice: a statement opens on a capital and closes on a full stop,
+    whatever the record's own wording did"""
+    line = line.strip()
+    if not line:
+        return line
+    line = line[0].upper() + line[1:]
+    if not line.endswith(('.', '?', '!')):
+        line += '.'
+    return line
 
 
 def _story(rec, names):
@@ -215,8 +232,13 @@ def _story(rec, names):
     The text layer measures every line against its own slot and refuses one that
     does not fit. Nothing here is shortened to make it fit.
     """
-    why = rec['action']['why'].strip().rstrip('.')
-    climax = rec['action']['climax'].strip().rstrip('.')
+    # the reason line is addressed to whoever picks the topic, not to the viewer, so
+    # it stays on the selection card. The film says what is happening: the arena in
+    # act one, the climax in act two.
+    # neither the reason line nor the arena line belongs in the film: both are
+    # addressed to whoever picks the topic. The viewer gets what is on screen, so
+    # act one holds the names and act two says what happens.
+    climax = rec['action']['climax']
     if len(names) == 2:
         intro = '%s against %s.' % (names[0], names[1])
         stop_slots = [(16.2, ACT_STOP - 0.2, names[0])]
@@ -226,10 +248,9 @@ def _story(rec, names):
         stop_slots = [(16.0, 17.6, names[0]), (17.8, 19.4, names[1])]
         climax_slot = (ACT_RUN + 1.2, ACT_RUN + 4.8)
     items = [
-        {'role': 'statement', 'size': 36, 't0': 1.4, 't1': 5.0, 'line': intro},
-        {'role': 'statement', 'size': 36, 't0': 5.4, 't1': ACT_RUN - 1.2, 'line': why},
+        {'role': 'statement', 'size': 36, 't0': 1.4, 't1': 6.6, 'line': intro},
         {'role': 'statement', 'size': 36, 't0': climax_slot[0], 't1': climax_slot[1],
-         'line': climax},
+         'line': _sentence(climax)},
     ]
     for t0, t1, name in stop_slots:
         items.append({'role': 'statement', 'size': 36, 't0': t0, 't1': t1,

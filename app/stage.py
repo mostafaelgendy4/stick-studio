@@ -187,9 +187,11 @@ def record_for(topic, action=None, seed=None):
     """
     acts = actions(topic, seed=seed)
     a = action or next((x for x in acts if x['buildable']), acts[0])
+    chars = topic.get('characters') or []
     return {'title': topic['title'], 'hud': topic.get('hud', ''),
-            'winner': 1 if len(topic.get('characters') or []) == 2 else 1,
-            'characters': [list(c) for c in (topic.get('characters') or [])],
+            'arena': topic.get('arena', ''),
+            'winner': len(chars) - 1,
+            'characters': [list(c) for c in chars],
             'action': {'name': a['name'].lower(), 'climax': a['climax'], 'why': a['why']}}
 
 

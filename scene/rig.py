@@ -202,12 +202,15 @@ FOREARM_MAX = {'walk': 40.0}
 ARM_BIAS = {'walk': (12.0, -10.0)}
 
 
-def elbow_band(name, p):
+def elbow_band(name, p, forearm_cap=None):
     band = ELBOW_BAND.get(name)
-    if not band:
+    fmax = forearm_cap if forearm_cap is not None else FOREARM_MAX.get(name)
+    if not band and forearm_cap is None:
         return p
-    lo, hi = band
-    fmax = FOREARM_MAX.get(name)
+    # a figure small enough to need a forearm cap gets it whatever clip it is on:
+    # the run clip has no band of its own, and at a small size its forearm is the
+    # one that reads as a bar off the chest
+    lo, hi = band if band else (0.0, 180.0)
     out = dict(p)
     # staging: in a side view the near arm belongs in front of the body and the far
     # arm behind it. Without the bias both hang across the torso line, where a limb
@@ -224,7 +227,7 @@ def elbow_band(name, p):
     return out
 
 
-def clip_pose_at(name, t):
+def clip_pose_at(name, t, forearm_cap=None):
     c = clip(name)
     dur = c['dur']; fr = c['frames']; n = len(fr)
     x = (t % dur)/dur*n
@@ -240,7 +243,7 @@ def clip_pose_at(name, t):
     if c.get('loop'):
         out = dict(out)
         out['dx'] = 0.0
-    return elbow_band(name, out)
+    return elbow_band(name, out, forearm_cap)
 STAND = base_pose(dict(lean=4.0, head=0.0, tN=6.0, kN=8.0, fN=0.0, tF=-6.0, kF=10.0, fF=0.0,
                        aN=3.0, eN=10.0, aF=-3.0, eF=10.0))
 STAND['hipY'] = solve_hipY(STAND, RIG)

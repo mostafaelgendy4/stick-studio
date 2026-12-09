@@ -195,6 +195,20 @@ def test_a_fourth_character_is_refused():
         raise AssertionError('a fourth character was squeezed in')
 
 
+def test_every_statement_opens_on_a_capital_and_closes_on_a_full_stop():
+    """the statements are the voice of a published channel; the casing cannot drift
+    from topic to topic"""
+    for title in ('WHO BECOMES THE BEST?', 'WHO GETS RICH?', 'WHO WINS IN 10 YEARS?'):
+        t = {x['title']: x for x in stage.library()}[title]
+        spec = vs.build(stage.record_for(t))
+        for item in spec['text']['items']:
+            if item['role'] != 'statement':
+                continue
+            line = item['line']
+            assert line[0].isupper(), (title, line)
+            assert line.endswith('.'), (title, line)
+
+
 def test_the_closing_questions_are_the_specs_words():
     assert stage.ASK_TOPIC == ('Which topic do you like? Select one (1-5), '
                                'or share your own VS comparison idea.'), stage.ASK_TOPIC
