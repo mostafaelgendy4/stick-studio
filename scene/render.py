@@ -402,6 +402,62 @@ class Scene:
                                      it['y'] - it['rise'] + h), it))
         return out
 
+    def hud_visible(self, t):
+        """A readout can stand down for a beat, and a beat it stands down for is
+        neither drawn nor checked: the slam owns that slot while it is up."""
+        h = self.s.get('hud') or {}
+        if t < h.get('at', 0.0):
+            return False
+        return not any(a <= t <= b for a, b in (h.get('hide') or []))
+
+    def hud_box(self, t):
+        """The live number and the box it occupies, in output pixels. Drawing and the
+        validator read this one function, so the box checked is the box drawn. A
+        stacked readout puts the number over its unit, which is what fits between two
+        figures standing in their own lanes."""
+        h = self.s.get('hud') or {}
+        v = keyed(h.get('keys', []), t, ['v']).get('v', 0.0)
+        num = (h.get('format', '%d') % v).strip()
+        unit = h.get('unit', '')
+        size = h.get('size', 64)
+        cx, cy = h.get('x', 540.0), h.get('y', 380.0)
+        if h.get('stack') and unit:
+            us = h.get('unit_size', size * 0.36)
+            tr = h.get('tracking', 4.0)
+            w = max(self.text_measure(num, size, textlayer.SEMI, tr),
+                    self.text_measure(unit, us, textlayer.SEMI, tr))
+            hn, hu = size * 1.15, us * 1.35
+            top = cy - (hn + hu) / 2.0
+            return (num, unit), (cx - w / 2.0, top, cx + w / 2.0, top + hn + hu)
+        full = (num + ' ' + unit).strip()
+        tr = h.get('tracking', 4.0)
+        w = self.text_measure(full, size, textlayer.SEMI, tr)
+        hgt = size * 1.25
+        return full, (cx - w / 2.0, cy - hgt / 2.0, cx + w / 2.0, cy + hgt / 2.0)
+
+    def draw_hud(self, d, t):
+        h = self.s.get('hud') or {}
+        if not self.hud_visible(t):
+            return
+        lines, box = self.hud_box(t)
+        tr = h.get('tracking', 4.0) * SS
+        col = hexc(h.get('color', '#f4f5f7'))
+        unit_col = hexc(h.get('unit_color', '#8b90a0'))
+        cx = (box[0] + box[2]) / 2.0
+        y = box[1]
+        size = h.get('size', 64)
+        items = ([(lines[0], size, col, 1.15), (lines[1], h.get('unit_size', size * 0.36),
+                                               unit_col, 1.35)]
+                 if isinstance(lines, tuple) else [(lines, size, col, 1.25)])
+        for text, sz, c, lh in items:
+            f = self.text_font(textlayer.SEMI, sz)
+            w = self.tracked_w(text, f, tr) / SS
+            x = (cx - w / 2.0) * SS
+            for ch in text:
+                d.text((x, y * SS), ch, font=f, fill=c, anchor='la')
+                x += f.getlength(ch) + tr
+            y += sz * lh
+
     def draw_text(self, d, t, header=None, J=None, cam=None):
         items = ([b[2] for b in self.text_boxes_at(t, J, cam)] if (J is not None and cam is not None)
                  else textlayer.visible(self.text_placed, t, self.s['fps']))
@@ -884,6 +940,8 @@ class Scene:
         d = ImageDraw.Draw(base)
         self.draw_text(d, t, J=Js[0], cam=Camera(camk['zoom'], camk['cx'], camk['cy'],
                                              self.W, self.H))
+        if self.s.get('hud'):
+            self.draw_hud(d, t)
         cap = self.s['caption']
         op = keyed(cap.get('keys', []), t, ['opacity']).get('opacity', 1.0)
         cw = self.tracked_w(cap['text'], self.f_caption, cap.get('tracking', 6) * SS)
@@ -1017,6 +1075,36 @@ class Scene:
                 if g < FIGURE_GAP:
                     hard.append('figure-overlap:%s/%s gap %dpx'
                                 % (figs[i].get('id', i), figs[j].get('id', j), round(g)))
+        # the live number: inside the safe area, and clear of every figure
+        if self.s.get('hud') and self.hud_visible(t):
+            txt, hb = self.hud_box(t)
+            # the safe area is a property of the platform, not of whether this scene
+            # happens to carry text, so it falls back to the Shorts box
+            safe = (self.text_geo or {}).get('safe') or (48, 288, 888, 1248)
+            if (hb[0] < safe[0] or hb[2] > safe[2]
+                    or hb[1] < safe[1] or hb[3] > safe[3]):
+                hard.append('hud-outside-safe:' + txt)
+            # the readout keeps the same clearance from every piece of text it could
+            # sit on, so a caption passing under it is a failure and not a near miss
+            for _a, _b, it in (self.text_boxes_at(t, Js[0], cam)
+                               if Js else []):
+                tb = it['box'] if 'box' in it else _b
+                if not (hb[2] < tb[0] - LABEL_GAP or hb[0] > tb[2] + LABEL_GAP
+                        or hb[3] < tb[1] - LABEL_GAP or hb[1] > tb[3] + LABEL_GAP):
+                    hard.append('hud-over-text:%s' % (it.get('role', '?')))
+            hdr = (self.s.get('text') or {}).get('header')
+            if hdr and self.text_geo:
+                hbox, _w = textlayer.header_box(
+                    self.s, self.text_geo, hdr.get('text', ''),
+                    hdr.get('size', 26), hdr.get('tracking', 6), self.text_measure)
+                if not (hb[2] < hbox[0] - LABEL_GAP or hb[0] > hbox[2] + LABEL_GAP
+                        or hb[3] < hbox[1] - LABEL_GAP or hb[1] > hbox[3] + LABEL_GAP):
+                    hard.append('hud-over-header')
+            for i, J in enumerate(Js):
+                ib = self.figure_ink_box(J, cam)
+                if not (hb[2] < ib[0] - LABEL_GAP or hb[0] > ib[2] + LABEL_GAP
+                        or hb[3] < ib[1] - LABEL_GAP or hb[1] > ib[3] + LABEL_GAP):
+                    hard.append('hud-over-figure:%s %s' % (figs[i].get('id', i), txt))
         # a figure keeps its own lane when the scene declares one
         lanes = self.s.get('lanes') or {}
         for i, J in enumerate(Js):

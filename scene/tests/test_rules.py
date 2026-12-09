@@ -359,6 +359,71 @@ def _two_figure_scene(xa=330.0, xb=760.0, lane_a=(40, 540), lane_b=(560, 1040)):
     return spec
 
 
+def _hud_scene(**hud):
+    spec = _two_figure_scene()
+    spec['hud'] = dict({'x': 540.0, 'y': 372.0, 'size': 76, 'tracking': 6.0,
+                        'unit': 'DAYS', 'format': '%d',
+                        'keys': [{'t': 0.0, 'v': 0}, {'t': 12.0, 'v': 30}]}, **hud)
+    return spec
+
+
+def test_hud_in_the_safe_area_passes():
+    """the live number sits between the figures, above them, inside the safe area"""
+    spec = _hud_scene()
+    S = render.Scene(spec)
+    for t in (1.0, 6.0, 11.0):
+        Js = [S.figure_joints(f, t) for f in S.scene_figures()]
+        hard, _dg = S.validate_scene(t, Js)
+        assert not [h for h in hard if h.startswith('hud-')], hard
+
+
+def test_hud_outside_safe_is_hard():
+    """the platform's own UI covers the top of a Short: a number there is not seen"""
+    spec = _hud_scene(y=120.0)
+    S = render.Scene(spec)
+    t = 6.0
+    Js = [S.figure_joints(f, t) for f in S.scene_figures()]
+    hard, _dg = S.validate_scene(t, Js)
+    assert [h for h in hard if h.startswith('hud-outside-safe')], hard
+
+
+def test_hud_over_figure_is_hard():
+    """a number printed through a figure is unreadable and the figure looks broken"""
+    spec = _hud_scene(x=330.0, y=1200.0)
+    S = render.Scene(spec)
+    t = 6.0
+    Js = [S.figure_joints(f, t) for f in S.scene_figures()]
+    hard, _dg = S.validate_scene(t, Js)
+    assert [h for h in hard if h.startswith('hud-over-figure')], hard
+
+
+def test_hud_over_a_statement_is_hard():
+    """a number printed through a caption is two unreadable things, not one"""
+    spec = _hud_scene(y=460.0, size=50)
+    spec['text'] = dict(spec.get('text') or {})
+    spec['text']['items'] = [{'role': 'statement', 'size': 36, 't0': 0.0, 't1': 20.0,
+                              'line': 'One of them stops.'}]
+    S = render.Scene(spec)
+    t = 6.0
+    Js = [S.figure_joints(f, t) for f in S.scene_figures()]
+    hard, _dg = S.validate_scene(t, Js)
+    assert [h for h in hard if h.startswith('hud-over-text')], hard
+
+
+def test_hud_standing_down_for_the_slam_is_not_judged():
+    """when the readout stands down for a beat, that beat draws nothing to collide"""
+    spec = _hud_scene(y=520.0, size=50, hide=[[4.0, 8.0]])
+    spec['text'] = dict(spec.get('text') or {})
+    spec['text']['items'] = [{'role': 'slam', 'size': 78, 't0': 4.0, 't1': 8.0,
+                              'line': 'DISCIPLINE.'}]
+    S = render.Scene(spec)
+    for t in (2.0, 6.0, 10.0):
+        Js = [S.figure_joints(f, t) for f in S.scene_figures()]
+        hard, _dg = S.validate_scene(t, Js)
+        assert not [h for h in hard if h.startswith('hud-')], (t, hard)
+    assert S.hud_visible(6.0) is False and S.hud_visible(9.0) is True
+
+
 def test_two_figures_in_their_lanes_pass():
     """the engine draws and judges two figures without inventing a failure"""
     spec = _two_figure_scene()

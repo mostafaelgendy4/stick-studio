@@ -66,6 +66,11 @@ def build(topic='discipline vs motivation'):
         # a lane holds the whole painted body, arm swing included, with room for the
         # figure to drift inside it
         'lanes': {'A': [20, 545], 'B': [555, 1070]},
+        # the live number between them: the one element the format needs that the
+        # figures cannot carry themselves
+        'hud': {'x': 540.0, 'y': 547.0, 'size': 50, 'tracking': 6.0, 'unit': 'DAYS',
+                'format': '%d', 'color': '#f4f5f7', 'stack': True, 'unit_size': 20, 'hide': [[10.5, 12.3]],
+                'keys': [{'t': 0.0, 'v': 0}, {'t': 6.0, 'v': 21}, {'t': DUR, 'v': 30}]},
         'caption': {'text': '', 'size': 40, 'y': 0.5},
         'watermark': {'text': '', 'size': 30, 'y': 0.92},
         'props': [
