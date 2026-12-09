@@ -31,37 +31,6 @@
   "project_url": "https://github.com/mostafaelgendy4/stick-studio/releases/download/v-2026-12-09-who-gets-rich-2/project.zip"
  },
  {
-  "title": "Chaser vs Builder",
-  "topic": "WHO GETS RICH?",
-  "seconds": 24.0,
-  "text": "TITLE\nChaser vs Builder\n\nDESCRIPTION\nTwo figures, one ground, 24 seconds.\n\nMade from one line of text: \"{\"title\": \"WHO GETS RICH?\", \"hud\": \"net worth and year\", \"arena\": \"coins in the air above a bare field\", \"arena_line\": \"Coins in the air above a bare field.\", \"winner\": 1, \"characters\": [[\"CHASER\", \"runs after flying coins\"], [\"BUILDER\", \"plants a money tree\"]], \"action\": {\"name\": \"open road race\", \"climax\": \"one figure stops dead, the other walks on\", \"why\": \"a shared course makes the difference plain\"}}\".\n\nMotion data: CMU Graphics Lab Motion Capture Database. free for research and commercial use, no restrictions on the original dataset (BVH conversion by Bruce Hahne) Source: https://github.com/una-dinosauria/cmu-mocap\nClips used (CMU Graphics Lab Motion Capture Database): run = 16_35; walk = 07_01\n",
-  "chosen": {
-   "archetype": "versus",
-   "because": "the format is two figures against each other, and the topic names both sides",
-   "figures": [
-    {
-     "id": "A",
-     "side": "CHASER",
-     "clip": "cmu 07_01 walk",
-     "does": "keeps walking"
-    },
-    {
-     "id": "B",
-     "side": "BUILDER",
-     "clip": "cmu 16_35 run",
-     "does": "runs, then stops"
-    }
-   ],
-   "missing": [
-    "an arena that is not one shared road",
-    "a twist that turns, not just stops"
-   ],
-   "length_s": 24.0
-  },
-  "mp4_url": "https://github.com/mostafaelgendy4/stick-studio/releases/download/v-2026-12-09-who-gets-rich/video.mp4",
-  "project_url": "https://github.com/mostafaelgendy4/stick-studio/releases/download/v-2026-12-09-who-gets-rich/project.zip"
- },
- {
   "title": "Discipline vs Motivation",
   "topic": "discipline vs motivation",
   "seconds": 24.0,
