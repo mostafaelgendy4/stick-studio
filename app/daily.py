@@ -112,7 +112,9 @@ class zipfile_from:
 def README_FOR(d):
     spec_path = os.path.join(d, 'scene.json')
     spec = json.load(open(spec_path)) if os.path.exists(spec_path) else {}
-    beats = [i['t0'] for i in (spec.get('text', {}) or {}).get('items', [])]
+    # only the timed roles have a t0; a header or a label does not, and that is
+    # not an error - a project README with no beat points in it is
+    beats = [i['t0'] for i in (spec.get('text', {}) or {}).get('items', []) if 't0' in i]
     return ('# Project\n\nRendered by the studio. Open `video.mp4`.\n\n'
             '## Timing\nDuration %s s at %s fps.\n\n'
             '## Beat points\n%s\n\n'
