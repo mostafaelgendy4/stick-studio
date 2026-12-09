@@ -8,6 +8,10 @@
   {
    "topic": "Pipeline test: one figure, one chart.",
    "why": "11.18/x64/lib/python3.11/subprocess.py\", line 1955, in _execute_child\n    raise child_exception_type(errno_num, err_msg, err_filename)\nFileNotFoundError: [Errno 2] No such file or directory: 'ffmpeg'\n"
+  },
+  {
+   "topic": "discipline vs motivation",
+   "why": "^^\n  File \"/home/runner/work/stick-studio/stick-studio/scene/sound.py\", line 229, in scene_cues\n    c = rig.clip(spec['figure'].get('clip', 'walk'))\n                 ~~~~^^^^^^^^^^\nKeyError: 'figure'\n"
   }
  ]
 }
