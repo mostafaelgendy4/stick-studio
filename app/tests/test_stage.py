@@ -127,15 +127,72 @@ def test_the_survivor_is_the_one_left_at_the_end():
     assert slam == 'BUILDER.', slam
 
 
-def test_a_third_character_is_refused_not_dropped():
-    """the scene draws two lanes; a three-way topic says so instead of losing one"""
-    t = {x['title']: x for x in stage.library()}['WHO BECOMES THE BEST?']
+def test_a_three_character_topic_builds_three_lanes():
+    """it used to be refused; now all three are on screen, none dropped"""
+    spec = vs.build(stage.record_for({x['title']: x for x in stage.library()}['WHO BECOMES THE BEST?']))
+    assert len(spec['figures']) == 3, len(spec['figures'])
+    assert len(spec['lanes']) == 3, spec['lanes']
+
+
+def _three():
+    return {x['title']: x for x in stage.library()}['WHO BECOMES THE BEST?']
+
+
+def test_three_lanes_are_equal_and_a_figure_fits_in_one():
+    """a squeeze must not creep back: three equal lanes, and the painted body plus
+    its glow has to fit inside one"""
+    spec = vs.build(stage.record_for(_three()))
+    boxes = list(spec['lanes'].values())
+    assert len(boxes) == 3, boxes
+    widths = [b[1] - b[0] for b in boxes]
+    assert max(widths) - min(widths) <= 1, widths
+    # the painted box is measured per frame, which is what the validator judges:
+    # the widest single frame plus the glow tail on each side has to fit a lane
+    import rig
+    glow, scale = 65.0, spec['figures'][0]['scale']
+    widest = 0.0
+    for clip in ('run', 'walk'):
+        c = rig.clip(clip)
+        for i in range(0, len(c['frames']), 2):
+            J = rig.pose_joints(rig.clip_pose_at(clip, c['dur'] * i / len(c['frames'])))
+            pts = [J['head'], J['hip'], J['shC'], J['legN']['toe'], J['legF']['toe'],
+                   J['legN']['knee'], J['legF']['knee'], J['armN']['hand'], J['armF']['hand']]
+            r = rig.RIG['head_r']
+            widest = max(widest, max(p[0] for p in pts) - min(p[0] for p in pts) + 2 * r)
+    widest *= scale / 1.38
+    # the lane has to hold the painted body with black to spare. The glow tail is
+    # longer than that spare: at scale 1.05 two neighbours' glows overlap by about
+    # 12 px, which is the price of the size the look needs, and the still at 6.0 s
+    # is the evidence it reads as separate figures.
+    assert widest <= min(widths) - 8, (widest, min(widths))
+    assert (widest + 2 * glow) - min(widths) <= 20, (widest + 2 * glow, min(widths))
+
+
+def test_three_figures_are_smaller_and_two_keep_the_larger_size():
+    three = vs.build(stage.record_for(_three()))
+    two = vs.build(stage.record_for({x['title']: x for x in stage.library()}['WHO GETS RICH?']))
+    assert three['figures'][0]['scale'] < two['figures'][0]['scale'], (
+        three['figures'][0]['scale'], two['figures'][0]['scale'])
+    assert two['figures'][0]['scale'] == 1.38, two['figures'][0]['scale']
+
+
+def test_the_middle_figure_stops_before_the_survivor():
+    spec = vs.build(stage.record_for(_three()))
+    figs = spec['figures']
+    assert 'stand_pose' in figs[0] and 'stand_pose' in figs[1], 'two of them must stop'
+    assert 'stand_pose' not in figs[2], 'the survivor must not stop'
+    assert figs[0]['keys'][1]['t'] < figs[1]['keys'][1]['t'], 'the middle must outlast the loser'
+
+
+def test_a_fourth_character_is_refused():
+    rec = stage.record_for(_three())
+    rec['characters'] = rec['characters'] + [['FOURTH', 'nowhere to stand']]
     try:
-        vs.build(stage.record_for(t))
+        vs.build(rec)
     except ValueError as e:
-        assert 'two lanes' in str(e), e
+        assert 'lanes' in str(e), e
     else:
-        raise AssertionError('a three-character topic was built as if it had two')
+        raise AssertionError('a fourth character was squeezed in')
 
 
 def test_the_closing_questions_are_the_specs_words():

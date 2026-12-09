@@ -116,15 +116,16 @@ def record_of(topic):
     if not rec.get('title'):
         raise ValueError('a topic needs a title')
     chars = rec.get('characters') or []
-    if len(chars) != 2:
-        raise ValueError('the scene draws two lanes and %r names %d: %s'
-                         % (rec['title'], len(chars), ', '.join(c[0] for c in chars)))
+    if len(chars) not in LANES:
+        raise ValueError('the scene draws %s lanes and %r names %d: %s'
+                         % (' or '.join(str(k) for k in sorted(LANES)), rec['title'],
+                            len(chars), ', '.join(c[0] for c in chars)))
     # which of the two is still standing. The topic library writes its characters
     # loser first and survivor last, so a record from the studio says so in order;
     # a plain line of text names the survivor first, the way a title does.
     if 'winner' not in rec:
         rec['winner'] = 1 if isinstance(topic, dict) else 0
-    if rec['winner'] not in (0, 1):
+    if not 0 <= rec['winner'] < len(chars):
         raise ValueError('the winner is an index into the two characters: %r' % rec['winner'])
     rec['counter'] = rec.get('counter') or counter_of(rec.get('hud'))
     action = rec.get('action') or {}
@@ -155,55 +156,105 @@ def _counter_keys(target):
             + [{'t': DUR, 'v': float(target)}])
 
 
-def _story(rec, a_name, b_name):
+LANES = {
+    2: {'scale': 1.38, 'lw': 8.0, 'boxes': [(20, 545), (555, 1070)],
+        'clips': ['run', 'walk'], 'stops': [ACT_RUN, None], 'drift': 50.0},
+    3: {'scale': 1.05, 'lw': 6.4, 'boxes': [(20, 370), (370, 720), (720, 1070)],
+        'clips': ['run', 'run', 'walk'], 'stops': [ACT_RUN, ACT_STOP, None], 'drift': 28.0},
+}
+
+
+def _painted_centre(clip):
+    """where the painted body sits relative to the figure's own origin.
+
+    Measured on every second frame with the clip's own root motion taken out - the
+    clips carry a forward hip drift, so a box measured against the frame origin
+    measures the walking rather than the body - then averaged, so a lane centres the
+    body through the cycle instead of at one lucky pose.
+    """
+    import rig
+    c = rig.clip(clip)
+    offs = []
+    for i in range(0, len(c['frames']), 2):
+        J = rig.pose_joints(rig.clip_pose_at(clip, c['dur'] * i / len(c['frames'])))
+        pts = [J['head'], J['hip'], J['shC'], J['legN']['toe'], J['legF']['toe'],
+               J['legN']['knee'], J['legF']['knee'], J['armN']['hand'], J['armF']['hand']]
+        r = rig.RIG['head_r']
+        lo = min(p[0] for p in pts) - r
+        hi = max(p[0] for p in pts) + r
+        offs.append((lo + hi) / 2.0 - J['hip'][0])
+    return sum(offs) / len(offs)
+
+
+def _figure(fid, clip, lane, stop_at, scale, lw, drift=50.0):
+    """one lane's figure: it moves, and if it has a stop time the quit pose takes
+    over there, overshooting a little and settling so the last footfall lands"""
+    x = (lane[0] + lane[1]) / 2.0 - _painted_centre(clip)
+    fig = {'id': fid, 'clip': clip, 'speed': 1.0, 'scale': scale, 'lw': lw,
+           'color': '#f4f5f7', 'keys': [{'t': 0.0, 'x': round(x, 2)}]}
+    if stop_at is None:
+        fig['keys'].append({'t': DUR, 'x': round(x + drift, 2)})
+    else:
+        fig['keys'] += [{'t': stop_at, 'x': round(x + drift, 2)},
+                        {'t': DUR, 'x': round(x + drift, 2)}]
+        fig['stand_pose'] = 'quit'
+        fig['stand'] = [{'t': 0.0, 'w': 0.0}, {'t': stop_at + 0.05, 'w': 0.0},
+                        {'t': stop_at + 0.75, 'w': 1.09},
+                        {'t': stop_at + 1.45, 'w': 1.0}]
+    return fig
+
+
+def _story(rec, names):
     """the text beats, in the record's own words.
 
-    The two names are introduced together in the first beat, because a viewer who
-    has to guess who is who for twenty seconds is watching a different film. Then
-    the reason the arena fits, the climax the action promises, the loser's name at
-    the moment they stop, and the survivor's name held to the cut.
+    The names are introduced together in the first beat, left to right in the order
+    they stand, because a viewer who has to guess who is who is watching a different
+    film. Then the reason the arena fits, the climax the action promises, one stop
+    line per figure that stops, and the survivor's name held to the cut.
 
     The text layer measures every line against its own slot and refuses one that
     does not fit. Nothing here is shortened to make it fit.
     """
     why = rec['action']['why'].strip().rstrip('.')
     climax = rec['action']['climax'].strip().rstrip('.')
-    return [
-        {'role': 'statement', 'size': 36, 't0': 1.4, 't1': 5.0,
-         'line': '%s against %s.' % (b_name, a_name)},
+    if len(names) == 2:
+        intro = '%s against %s.' % (names[0], names[1])
+        stop_slots = [(16.2, ACT_STOP - 0.2, names[0])]
+        climax_slot = (ACT_RUN + 1.2, ACT_RUN + 4.8)
+    else:
+        intro = '%s, %s and %s.' % (names[0], names[1], names[2])
+        stop_slots = [(16.0, 17.6, names[0]), (17.8, 19.4, names[1])]
+        climax_slot = (ACT_RUN + 1.2, ACT_RUN + 4.8)
+    items = [
+        {'role': 'statement', 'size': 36, 't0': 1.4, 't1': 5.0, 'line': intro},
         {'role': 'statement', 'size': 36, 't0': 5.4, 't1': ACT_RUN - 1.2, 'line': why},
-        {'role': 'statement', 'size': 36, 't0': ACT_RUN + 1.2, 't1': ACT_RUN + 4.8,
+        {'role': 'statement', 'size': 36, 't0': climax_slot[0], 't1': climax_slot[1],
          'line': climax},
-        {'role': 'statement', 'size': 36, 't0': ACT_RUN + 5.2, 't1': ACT_STOP - 0.2,
-         'line': '%s stops.' % b_name},
-        {'role': 'slam', 'size': 78, 't0': ACT_SLAM, 't1': DUR + 0.2,
-         'align': 'left', 'line': '%s.' % a_name},
     ]
+    for t0, t1, name in stop_slots:
+        items.append({'role': 'statement', 'size': 36, 't0': t0, 't1': t1,
+                      'line': '%s stops.' % name})
+    items.append({'role': 'slam', 'size': 78, 't0': ACT_SLAM, 't1': DUR + 0.2,
+                  'align': 'left', 'line': '%s.' % names[-1]})
+    return items
+
+
+def _names(chars, winner):
+    """left to right: the one who stops first, then any in between, then the survivor"""
+    return [c[0].upper() for i, c in enumerate(chars) if i != winner] + [chars[winner][0].upper()]
 
 
 def build(topic='discipline vs motivation'):
     rec = record_of(topic)
-    # the last character named is the one still standing; the first is the one who
-    # stops. That ordering is how the topic library is written, and the twist line
-    # in each record ends with the survivor.
-    a_name = rec['characters'][rec['winner']][0].upper()
-    b_name = rec['characters'][1 - rec['winner']][0].upper()
+    chars = rec['characters']
+    layout = LANES[len(chars)]
+    names = _names(chars, rec['winner'])
     header = rec['title'].upper()
     counter = rec['counter']
-    fig_a = {'id': 'A', 'clip': 'walk', 'speed': 1.0, 'scale': SCALE, 'lw': 8.0,
-             'color': '#f4f5f7',
-             'keys': [{'t': 0.0, 'x': 300.0}, {'t': DUR, 'x': 352.0}]}
-    fig_b = {'id': 'B', 'clip': 'run', 'speed': 1.0, 'scale': SCALE, 'lw': 8.0,
-             'color': '#f4f5f7',
-             'keys': [{'t': 0.0, 'x': 770.0}, {'t': ACT_RUN, 'x': 830.0},
-                      {'t': DUR, 'x': 830.0}],
-             # B stops: the run keeps going underneath and the quit pose takes over,
-             # overshooting slightly and settling, so the last footfall lands, the
-             # weight drops onto the far leg and the near knee stays soft
-             'stand_pose': 'quit',
-             'stand': [{'t': 0.0, 'w': 0.0}, {'t': ACT_RUN + 0.05, 'w': 0.0},
-                       {'t': ACT_RUN + 0.75, 'w': 1.09},
-                       {'t': ACT_RUN + 1.45, 'w': 1.0}]}
+    figs = [_figure(chr(65 + i), clip, lane, stop, layout['scale'], layout['lw'],
+                    layout['drift'])
+            for i, (clip, lane, stop) in
+            enumerate(zip(layout['clips'], layout['boxes'], layout['stops']))]
     spec = {
         'size': [1080, 1920],
         'fps': FPS,
@@ -215,18 +266,12 @@ def build(topic='discipline vs motivation'):
                   'keys': [{'t': 0.0, 'intensity': 0.48},
                            {'t': ACT_STOP, 'intensity': 0.66},
                            {'t': DUR, 'intensity': 0.8}]},
-        # one slow move per act: the frame widens on the run, drifts onto the figure
-        # that stopped, and closes on the word
         'camera': {'keys': [{'t': 0.0, 'zoom': 1.0, 'cx': 540.0, 'cy': 1500.0},
                             {'t': ACT_RUN, 'zoom': 1.02, 'cx': 545.0, 'cy': 1500.0},
                             {'t': ACT_STOP, 'zoom': 1.04, 'cx': 558.0, 'cy': 1496.0},
                             {'t': DUR, 'zoom': 1.07, 'cx': 576.0, 'cy': 1492.0}]},
-        'figures': [fig_a, fig_b],
-        # a lane holds the whole painted body, arm swing included, with room for the
-        # figure to drift inside it
-        'lanes': {'A': [20, 545], 'B': [555, 1070]},
-        # the live number between them: the one element the format needs that the
-        # figures cannot carry themselves
+        'figures': figs,
+        'lanes': {chr(65 + i): list(box) for i, box in enumerate(layout['boxes'])},
         'hud': {'x': 540.0, 'y': 547.0, 'size': 50, 'tracking': 6.0, 'unit': counter['unit'],
                 'format': '%d', 'color': '#f4f5f7', 'stack': True, 'unit_size': 20,
                 'hide': [[ACT_SLAM - 0.1, DUR + 0.3]],
@@ -239,11 +284,11 @@ def build(topic='discipline vs motivation'):
         ],
         'text': {'safe': 'shorts', 'upper_align': 'center', 'statement_y': 442.0,
                  'header': {'text': header, 'size': header_size(header), 'tracking': 7},
-                 'items': _story(rec, a_name, b_name)},
+                 'items': _story(rec, names)},
         'publish': {
             'title': rec['title'].title(),
-            'description': ('%s against %s.\n\n%s\n\n{credits}'
-                            % (a_name.title(), b_name.title(), rec['action']['name'].title())),
+            'description': ('%s.\n\n%s\n\n{credits}'
+                            % (' against '.join(names).title(), rec['action']['name'].title())),
         },
     }
     return spec
