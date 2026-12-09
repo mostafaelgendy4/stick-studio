@@ -72,3 +72,26 @@ Known, not yet done:
   bar gap; the figure gap is a separate rule if he wants it.
 - Next: figure-overlap and lane rules with their fixtures, then scene/vs.py (the VS
   builder), then plan.py picking the VS archetype, then 60 fps.
+
+## Per-figure names: what the frame can actually hold (measured 9 Dec)
+
+The versus frame already carries the channel mark (322..351), the counter
+(500..594 at y 547, size 50), the statement band (428..608) and two figures
+whose drawn ink plus glow runs 616..1384 at scale 1.38. That is 768 px of
+figure in a safe area 288..1248 tall. A name under the feet needs the ink
+bottom above 1248 - 33 (label) - 14 (gap) = 1201, and the glow tail alone is
+65 px, so the figure has to lose height for every line added under it.
+
+Tried and rejected: labels under the feet at scale 1.28 with the camera raised.
+It passes the rules but the frame looks worse - figures at 28 percent of frame
+height, names sitting in empty space, and the two names meet in the middle
+because each is as wide as the gap between the lanes. The rules passed and the
+picture was wrong, which is the same failure the chart labels had.
+
+The layout that should be built instead: a scoreboard row directly under the
+channel mark - A's name left-aligned at the safe edge, B's right-aligned to it,
+the counter between them on the same line, all at y 370..415. That costs no
+vertical space, so the figures keep scale 1.38, and the slam keeps the band
+428..608 to itself. It needs its own rules: names clear the counter by 14 px,
+each name stays inside the safe area, and no name may cross a figure's ink at
+any frame.
