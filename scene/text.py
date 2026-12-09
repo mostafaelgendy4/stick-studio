@@ -191,7 +191,10 @@ def layout(spec, items, measure):
             # upper-third lines sit on the side away from the figure: the format
             # keeps the middle clear, and a centred line would cross a full-size
             # figure staged to one side
-            x = sl if blk.get('upper_align') == 'left' else (W - w) / 2
+            # a line can set its own alignment: the statements centre on the frame,
+            # and the slam keeps the left edge so the punch line breaks the pattern
+            align = it.get('align') or blk.get('upper_align', 'center')
+            x = sl if align == 'left' else (W - w) / 2
             out.append(dict(it, text=text, w=w, x=x, y=y))
         elif where == 'beside':
             # a label belongs to a figure; the renderer knows where that figure is

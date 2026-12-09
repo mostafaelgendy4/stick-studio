@@ -80,7 +80,7 @@ def build(topic='discipline vs motivation'):
             {'type': 'ground', 'y': GROUND, 'color': '#08080c', 'line': '#22242c'},
             {'type': 'road', 'y': GROUND, 'offset': 92, 'color': '#15171e'},
         ],
-        'text': {'safe': 'shorts', 'upper_align': 'left', 'statement_y': 442.0,
+        'text': {'safe': 'shorts', 'upper_align': 'center', 'statement_y': 442.0,
                  'header': {'text': '%s VS %s' % (a_name, b_name), 'size': 26, 'tracking': 7},
                  'items': [
                      {'role': 'statement', 'size': 36, 't0': 0.8, 't1': 3.6,
@@ -89,7 +89,7 @@ def build(topic='discipline vs motivation'):
                       'line': 'One of them stops.'},
                      {'role': 'statement', 'size': 36, 't0': 8.0, 't1': 10.4,
                       'line': '%s is a mood.' % b_name.title()},
-                     {'role': 'slam', 'size': 78, 't0': 10.6, 't1': DUR + 0.2,
+                     {'role': 'slam', 'size': 78, 't0': 10.6, 't1': DUR + 0.2, 'align': 'left',
                       'line': '%s.' % a_name},
                  ]},
         'publish': {

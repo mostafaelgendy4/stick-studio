@@ -23,7 +23,7 @@ FOOT_FLAT = -36.8
 NECK_FOLLOW = 0.4
 
 BASE = dict(lean=6.0, hipY=0.0, lift=0.0, fwd=1.0, tF=9.0, kF=22.0, fF=0.0, tN=13.0, kN=22.0,
-            fN=0.0, aF=4.0, eF=12.0, aN=4.0, eN=12.0, head=0.0, wN=0.0, wF=0.0)
+            fN=0.0, aF=4.0, eF=12.0, aN=4.0, eN=12.0, head=0.0, wN=0.0, wF=0.0, shDrop=0.0)
 
 # Diagnostic ranges, physiological not aesthetic. A hit is a question to look at,
 # never a defect: a real torso folds past horizontal, a knee hyperextends a
@@ -67,8 +67,12 @@ def pose_joints(p, R=None):
         ax_, pp = (math.sin(la), -math.cos(la)), (math.cos(la), math.sin(la))
         sh = (hip[0]+R['torso']*ax_[0], hip[1]+R['torso']*ax_[1])
         hh, hs = R['hip_w'], R['sh_w']
+        # one shoulder can sit lower than the other: the line of the shoulders is
+        # where a body shows that it has given up, and a stick figure has nowhere
+        # else to put it
+        sd = (p.get('shDrop') or 0.0)*h
         hN = (hip[0]+hh*pp[0], hip[1]+hh*pp[1]); hF = (hip[0]-hh*pp[0], hip[1]-hh*pp[1])
-        sN = (sh[0]+hs*pp[0], sh[1]+hs*pp[1]);  sF = (sh[0]-hs*pp[0], sh[1]-hs*pp[1])
+        sN = (sh[0]+hs*pp[0], sh[1]+hs*pp[1]);  sF = (sh[0]-hs*pp[0], sh[1]-hs*pp[1]+sd)
         low = max(hN[1]+ln['ty'], hF[1]+lf['ty'], hN[1]+ln['ay'], hF[1]+lf['ay'])
         return dict(hip=hip, sh=sh, hN=hN, hF=hF, sN=sN, sF=sF, low=low)
     px = base; B = build(px)
@@ -90,7 +94,8 @@ def pose_joints(p, R=None):
         B = build(px)
     lean = p['lean']*D2R
     hdA = lean*NECK_FOLLOW + p['head']*D2R
-    head = (B['sh'][0]+R['neck']*math.sin(hdA)*fwd, B['sh'][1]-R['neck']*math.cos(hdA))
+    head = (B['sh'][0]+R['neck']*math.sin(hdA)*fwd,
+            B['sh'][1]-R['neck']*math.cos(hdA) + (p.get('shDrop') or 0.0)*h*0.5)
     def arm(sh, a, e, w):
         """upper arm a, elbow flex e, wrist flex w (relative to the forearm)"""
         aa, ea, wa = a*D2R, (a+e)*D2R, (a+e+w)*D2R
@@ -207,11 +212,11 @@ STAND['hipY'] = solve_hipY(STAND, RIG)
 # Someone who quit, not someone switched off. Weight goes over the far leg, the
 # near knee stays soft, the chest drops a little forward and the arms hang still
 # in front of the hips. Nothing here bends far enough to read as an injury.
-QUIT = base_pose(dict(lean=9.0, head=-11.0,
-                      tN=11.0, kN=26.0, fN=10.0,
-                      tF=-3.0, kF=3.0, fF=-1.0,
-                      aN=4.0, eN=9.0, aF=-4.0, eF=9.0,
-                      dx=0.05))
+QUIT = base_pose(dict(lean=10.0, head=-14.0, shDrop=0.05,
+                      tN=4.0, kN=11.0, fN=0.0,
+                      tF=-4.0, kF=11.0, fF=0.0,
+                      aN=4.0, eN=8.0, aF=-4.0, eF=8.0,
+                      dx=0.055))
 QUIT['hipY'] = solve_hipY(QUIT, RIG)
 
 POSES = {'stand': STAND, 'quit': QUIT}
