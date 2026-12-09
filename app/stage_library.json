@@ -172,7 +172,7 @@
     "collapse",
     "foundation"
    ],
-   "arena_line": "One block at a time. Nothing hidden."
+   "arena_line": "One block on another, all the way up."
   },
   {
    "id": "the-tree",
@@ -262,7 +262,7 @@
     "fall",
     "quit"
    ],
-   "arena_line": "The wall gets harder at every level."
+   "arena_line": "Every level of the wall is taller."
   },
   {
    "id": "the-star",
@@ -486,7 +486,7 @@
     "risk",
     "sink"
    ],
-   "arena_line": "The deeper you go, the harder it gets."
+   "arena_line": "The sea floor keeps dropping away."
   },
   {
    "id": "flying-coins",
@@ -632,7 +632,7 @@
     "fatigue",
     "endurance"
    ],
-   "arena_line": "The track gets longer every round."
+   "arena_line": "Each lap is longer than the one before."
   },
   {
    "id": "the-island",
