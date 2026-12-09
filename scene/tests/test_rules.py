@@ -424,6 +424,19 @@ def test_hud_standing_down_for_the_slam_is_not_judged():
     assert S.hud_visible(6.0) is False and S.hud_visible(9.0) is True
 
 
+def test_two_figure_scene_gets_a_voice_for_both():
+    """the sound pass read spec['figure'] and crashed on a two-figure scene, which
+    meant no versus clip could ever be produced; each walking figure now speaks"""
+    import sound
+    spec = _two_figure_scene()
+    spec['props'] = []
+    cues = sound.figure_cues(spec)
+    tags = {lab for _t, _v, _i, lab in cues}
+    assert sum(t.endswith('footfall') for t in tags) >= 2, tags
+    _c, missing = sound.check_cues(spec)
+    assert not missing, missing
+
+
 def test_two_figures_in_their_lanes_pass():
     """the engine draws and judges two figures without inventing a failure"""
     spec = _two_figure_scene()

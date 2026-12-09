@@ -225,23 +225,8 @@ def scene_cues(spec):
                 cues.append((t, 'riser', 0.35, 'light rise'))
                 break
             prev = cur
-    # footfalls from the clip's own contact frames, only while walking
-    c = rig.clip(spec['figure'].get('clip', 'walk'))
-    fr = c['frames']
-    cd = c['dur']
-    moving = spec['figure'].get('keys', [])
-    def walking(t):
-        for i in range(len(moving) - 1):
-            if moving[i]['t'] <= t <= moving[i + 1]['t']:
-                return abs(moving[i + 1]['x'] - moving[i]['x']) > 1.0
-        return False
-    for k in range(int(dur / cd) + 1):
-        base = k * cd
-        for i in range(1, len(fr)):
-            if fr[i].get('ground') and not fr[i - 1].get('ground'):
-                t = base + fr[i]['t']
-                if 0 <= t < dur and walking(t):
-                    cues.append((t, 'step', 0.55, 'footfall'))
+    # footfalls are not made here: figure_cues reads the drawn toes, which is the
+    # only place a contact frame is true for the pose that is actually rendered
     cues.sort()
     return cues
 
