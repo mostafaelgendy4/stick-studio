@@ -33,6 +33,10 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install pillow numpy
+          # ffmpeg is not on the runner image any more; the renderer pipes raw frames
+          # into it, so the run installs it instead of assuming it
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
           ffmpeg -version | head -1
 
       - name: Rules
@@ -57,6 +61,7 @@ jobs:
           fi
 
       - name: Commit the cursor and the library index
+        if: always()          # a failed run still records what it tried
         run: |
           git config user.name  'instinct-bot'
           git config user.email 'instinct-bot@users.noreply.github.com'

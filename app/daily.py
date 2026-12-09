@@ -50,9 +50,9 @@ def due(settings, cursor, today):
     return max(0, min(per_day + missed, ceiling) - made_today)
 
 
-def next_topic(settings, cursor):
+def next_topic(topics, cursor):
     used = set(cursor.get('used', []))
-    for t in settings.get('topics', []):
+    for t in topics:
         if t not in used:
             return t
     return None
@@ -187,14 +187,14 @@ def main():
     settings = load('settings.json', {'per_day': 2, 'topics': [], 'catchup_days_max': 2})
     cursor = load('cursor.json', {'used': [], 'last_day': None, 'made_today': 0})
     library = load('library.json', [])
+    # a forced topic is for a pipeline test only: it never enters the saved queue
+    queue = [a.topic] if a.topic else list(settings.get('topics', []))
     if a.topic:
-        settings = dict(settings, topics=[a.topic] + [t for t in settings.get('topics', [])
-                                                     if t != a.topic])
         cursor = dict(cursor, used=[t for t in cursor.get('used', []) if t != a.topic])
     n = a.count if a.count is not None else due(settings, cursor, today)
     made = 0
     for i in range(n):
-        topic = next_topic(settings, cursor)
+        topic = next_topic(queue, cursor)
         if not topic:
             print('queue empty: nothing to make')
             break
@@ -221,6 +221,11 @@ def main():
     save('library.json', library)
     write_site(library, settings, cursor)
     print('made %d video(s)' % made)
+    if n > 0 and made == 0:
+        # a run that was due to produce and produced nothing is a failed run, not a
+        # quiet one: the page would otherwise claim the day was handled
+        print('FAILED: %d video(s) were due and none were made' % n)
+        sys.exit(1)
 
 
 if __name__ == '__main__':

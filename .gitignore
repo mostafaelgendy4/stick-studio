@@ -18,3 +18,4 @@ scene/_dbg*.py
 scene/_check_text.py
 scene/_recompose.py
 scene/*.png
+studio/mtest.js
