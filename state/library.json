@@ -49,5 +49,23 @@
   },
   "mp4_url": "https://github.com/mostafaelgendy4/stick-studio/releases/download/v-2026-12-09-0/video.mp4",
   "project_url": "https://github.com/mostafaelgendy4/stick-studio/releases/download/v-2026-12-09-0/project.zip"
+ },
+ {
+  "title": "Pipeline test: one figure, one chart",
+  "topic": "Pipeline test: one figure, one chart.",
+  "seconds": 34.0,
+  "text": "TITLE\nPipeline test: one figure, one chart\n\nDESCRIPTION\nPipeline test: one figure, one chart\n\nMade from one line of text, thirty-four seconds, one metaphor.\n\nMotion data: CMU Graphics Lab Motion Capture Database. free for research and commercial use, no restrictions on the original dataset (BVH conversion by Bruce Hahne) Source: https://github.com/una-dinosauria/cmu-mocap\nClips used (CMU Graphics Lab Motion Capture Database): walk = 07_01.\n",
+  "chosen": {
+   "archetype": "walk a chart",
+   "because": "the prompt reads as slow progress, which is the one archetype built so far",
+   "clip": "cmu 07_01 walk",
+   "label": "PIPELINE",
+   "slam": "CHART.",
+   "statement": "Pipeline test: one figure, one chart",
+   "length_s": 34.0,
+   "accent": "#ffb04a"
+  },
+  "mp4_url": "https://github.com/mostafaelgendy4/stick-studio/releases/download/v-2026-12-09-0/video.mp4",
+  "project_url": "https://github.com/mostafaelgendy4/stick-studio/releases/download/v-2026-12-09-0/project.zip"
  }
 ]
