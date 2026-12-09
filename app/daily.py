@@ -36,12 +36,22 @@ def save(name, obj):
     os.replace(tmp, p)
 
 
-def due(settings, cursor, today):
+def made_on(library, today):
+    """how many videos were published today, read from the library itself.
+
+    It used to be a number kept in the cursor, and every forced run added to it:
+    eight test runs left the cursor claiming eight videos made in one day, which
+    then made the due-count wrong for the rest of the day. A tally that can drift
+    from the thing it counts is worse than no tally, so it is counted here."""
+    return sum(1 for e in library if e.get('day') == today)
+
+
+def due(settings, cursor, today, library=()):
     """how many videos this run should make. A missed day is made up to a ceiling,
     so a week offline does not start a twenty-video run when the host wakes."""
     per_day = int(settings.get('per_day', 2))
     last = cursor.get('last_day')
-    made_today = cursor.get('made_today', 0) if last == today else 0
+    made_today = made_on(library, today)
     missed = 0
     if last:
         gap = (datetime.date.fromisoformat(today) - datetime.date.fromisoformat(last)).days - 1
@@ -232,7 +242,7 @@ def main():
     queue = [a.topic] if a.topic else list(settings.get('topics', []))
     if a.topic:
         cursor = dict(cursor, used=[t for t in cursor.get('used', []) if t != a.topic])
-    n = a.count if a.count is not None else due(settings, cursor, today)
+    n = a.count if a.count is not None else due(settings, cursor, today, library)
     made = 0
     for i in range(n):
         topic = next_topic(queue, cursor)
@@ -249,6 +259,7 @@ def main():
             if cr.returncode != 0:
                 raise RuntimeError('release create failed for %s: %s'
                                    % (tag, (cr.stderr or cr.stdout)[-600:]))
+            rec['day'] = today
             rec = publish(rec, tag)
             library.insert(0, {k: v for k, v in rec.items() if k not in ('mp4', 'project')})
             cursor.setdefault('used', []).append(topic)
@@ -256,8 +267,8 @@ def main():
         except Exception as e:                      # noqa: BLE001
             print('skipped %r: %s' % (topic, str(e)[-500:]))
             cursor.setdefault('skipped', []).append({'topic': topic, 'why': str(e)[-200:]})
-    same_day = cursor.get('last_day') == today
-    cursor['made_today'] = (cursor.get('made_today', 0) if same_day else 0) + made
+    # the cursor keeps no tally of its own any more: the library is the record
+    cursor['made_today'] = made_on(library, today)
     cursor['last_day'] = today
     settings['next_run_note'] = ('Last run %s, %d made. Next run is the daily schedule.'
                                  % (today, made))

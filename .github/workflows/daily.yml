@@ -47,6 +47,7 @@ jobs:
           cd app && python3 tests/test_stage.py
           cd .. && python3 app/tests/test_settings.py
           cd app && python3 tests/test_ui.py
+          cd .. && python3 app/tests/test_slate.py
 
       - name: Motion clips
         # the clips the renderer uses are committed in studio/; library.lock records the
