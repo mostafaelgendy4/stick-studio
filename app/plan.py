@@ -11,7 +11,7 @@ import json, os, re, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(os.path.dirname(HERE), 'scene'))
-import _video1                                  # the archetype builder
+import vs                                       # the versus builder
 
 CPS = 14.0                                      # characters a second, from text.py
 STOP = {'the', 'a', 'an', 'of', 'and', 'to', 'in', 'is', 'it', 'that', 'you', 'your',
@@ -34,30 +34,34 @@ def keywords(prompt):
 
 
 def build(prompt):
-    spec = _video1.build()
-    kw = keywords(prompt)
-    label = (kw[0] if kw else 'PROGRESS').upper()[:11]
-    slam = (kw[-1] if kw else 'COMPOUND').upper()[:10] + '.'
-    stmt = fit(prompt.strip().rstrip('.'), 3.8)
-    items = spec['text']['items']
-    for it in items:
-        if it['role'] == 'label':
-            it['line'] = label
-        elif it['role'] == 'statement' and abs(it['t0'] - 1.2) < 0.01:
-            it['line'] = stmt
-        elif it['role'] == 'slam':
-            it['line'] = slam
+    """A topic in, a versus scene out.
+
+    The format is the product: two figures, one ground, one of them stopping. The
+    topic's own words name the two sides, the header, the last line and the slam.
+    What the system picked goes into the scene as `chosen`, so the page can say it
+    instead of asking first.
+    """
+    spec = vs.build(prompt)
+    a_name, b_name = spec['text']['header']['text'].split(' VS ')
     spec['publish'] = {
-        'title': (prompt.strip().split('.')[0][:70] or 'Untitled'),
-        'description': ('%s\n\nMade from one line of text, thirty-four seconds, one metaphor.\n\n'
-                        '{credits}' % stmt.rstrip('.') + '.'),
+        'title': '%s vs %s' % (a_name.title(), b_name.title()),
+        'description': ('Two figures, one ground, twelve seconds.\n\n'
+                        'Made from one line of text: "%s".\n\n{credits}'
+                        % prompt.strip().rstrip('.')),
     }
     spec['chosen'] = {
-        'archetype': 'walk a chart',
-        'because': 'the prompt reads as slow progress, which is the one archetype built so far',
-        'clip': 'cmu 07_01 walk',
-        'label': label, 'slam': slam, 'statement': stmt,
-        'length_s': spec['duration'], 'accent': '#ffb04a',
+        'archetype': 'versus',
+        'because': 'the format is two figures against each other, and the topic names '
+                   'both sides',
+        'figures': [{'id': 'A', 'side': a_name, 'clip': 'cmu 07_01 walk',
+                     'does': 'keeps walking'},
+                    {'id': 'B', 'side': b_name, 'clip': 'cmu 16_35 run',
+                     'does': 'runs, then stops'}],
+        'missing': ['the live number between them',
+                    'a label on each figure',
+                    'a twist that turns, not just stops',
+                    '60 fps'],
+        'length_s': spec['duration'],
     }
     return spec
 
