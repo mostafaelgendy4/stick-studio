@@ -275,6 +275,32 @@ def test_a_count_of_one_is_written_in_the_singular():
         assert seen == vs.ONE[unit], (title, seen)
 
 
+def test_the_middle_figure_fails_in_its_own_way():
+    """three on the course: the first stops, the survivor paces, and the middle one
+    stumbles and keeps running. A copy of the loser's held quit pose would say the
+    two failed the same way, which is the one thing the middle lane must not say"""
+    built = 0
+    for t in stage.library():
+        try:
+            rec = stage.record_for(t)
+            if len(rec['characters']) != 3:
+                continue
+            spec = vs.build(rec)
+        except ValueError:
+            continue
+        mid = spec['figures'][1]
+        assert mid['stand_pose'] == 'stumble', (t['title'], mid.get('stand_pose'))
+        assert mid['stand'][-1]['w'] == 0.0, (t['title'], mid['stand'])
+        lines = [i['line'] for i in spec['text']['items']]
+        assert any(l.endswith(' stumbles.') for l in lines), (t['title'], lines)
+        # exactly one stop line, and it belongs to the first figure
+        assert sum(l.endswith(' stops.') for l in lines) == 1, (t['title'], lines)
+        # it is still moving at the cut: it lost the race, it did not leave it
+        assert mid['keys'][-1]['x'] > mid['keys'][0]['x'], (t['title'], mid['keys'])
+        built += 1
+    assert built >= 5, built
+
+
 def test_the_survivor_lane_is_the_pacing_clip_in_every_topic():
     """the film argues that a pace outlasts a sprint, so the survivor is the figure
     on the pacing clip in every topic; a sprinter in the survivor lane would tell

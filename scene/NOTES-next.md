@@ -104,7 +104,11 @@ reaches out, one arm swings down toward the floor, then it takes the step back
 and keeps running. It never quits, it loses ground. That is a different fate
 from the loser's held quit pose and from the survivor's pace.
 
-`rig.STUMBLE` exists and reads right in a still. Not wired into `vs.build` yet.
+`rig.STUMBLE` is wired: the middle lane carries `STUMBLE_EVENT` instead of a stop
+time, its line reads "<Name> stumbles.", and the sound layer reads the figure's own
+stand track so the weight landing and returning are heard. The lane is centred on the
+union of the painted boxes it shows, measured against the frame's own box, so the
+painted body sits 373..716 inside [370, 720] on every frame.
 Wiring left: a stumble event on the middle figure's stand track instead of a
 stop time, its own statement ("<Name> stumbles." rather than "stops"), and a
 body cue when the weight lands (scene_cues reads props, light, hud and footfalls

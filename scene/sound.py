@@ -238,6 +238,20 @@ def scene_cues(spec):
             if prev is not None and cur != prev and not hidden:
                 cues.append((k['t'], 'tick', 0.35, 'hud.tick'))
             prev = cur
+    # a figure's own descent is not a footfall. When a body goes down onto a bent
+    # leg and takes the step back, the weight lands and then returns, and neither is
+    # in the toes: they are read from the figure's own stand track, which is the same
+    # track the picture blends
+    for i, f in enumerate(spec.get('figures') or []):
+        st = f.get('stand') or []
+        if not st:
+            continue
+        vals = [_series(st, 'w', j / fps) for j in range(N)]
+        for j in range(1, N):
+            if vals[j - 1] < 0.9 <= vals[j]:
+                cues.append((j / fps, 'thud', 0.7, 'figure%d goes down' % (i + 1)))
+            elif vals[j - 1] >= 0.9 > vals[j]:
+                cues.append((j / fps, 'settle', 0.45, 'figure%d gets up' % (i + 1)))
     # footfalls are not made here: figure_cues reads the drawn toes, which is the
     # only place a contact frame is true for the pose that is actually rendered
     cues.sort()

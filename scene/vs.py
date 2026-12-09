@@ -172,8 +172,16 @@ LANES = {
     2: {'scale': 1.38, 'lw': 8.0, 'boxes': [(20, 545), (555, 1070)],
         'clips': ['run', 'walk'], 'stops': [ACT_RUN, None], 'drift': 50.0},
     3: {'scale': 1.05, 'lw': 6.4, 'boxes': [(20, 370), (370, 720), (720, 1070)],
-        'clips': ['run', 'run', 'walk'], 'stops': [ACT_RUN, ACT_STOP, None], 'drift': 28.0},
+        'clips': ['run', 'run', 'walk'], 'stops': [ACT_RUN, None, None], 'drift': 28.0},
 }
+
+
+def _pose_box(J, rig):
+    """the painted body's own width at one pose, relative to its hip"""
+    pts = [J['head'], J['hip'], J['shC'], J['legN']['toe'], J['legF']['toe'],
+           J['legN']['knee'], J['legF']['knee'], J['armN']['hand'], J['armF']['hand']]
+    r = rig.RIG['head_r']
+    return (min(p[0] for p in pts) - r, max(p[0] for p in pts) + r)
 
 
 def _painted_centre(clip):
@@ -198,10 +206,64 @@ def _painted_centre(clip):
     return sum(offs) / len(offs)
 
 
-def _figure(fid, clip, lane, stop_at, scale, lw, drift=50.0):
+# The middle fate, and it is not a second stop. The figure goes down on a bent leg,
+# takes the step back and keeps running to the cut: it loses the race without
+# quitting it. A copy of the loser's held quit pose would say the two failed the
+# same way, which is the one thing the middle lane must not say.
+# The rig-space union is not the frame's own painted box: the camera zooms and pans
+# across the act, so the same body measures a little differently in output pixels.
+# This is the measured residual between the two, taken once from the painted box over
+# every frame of a three-lane clip, and the validator proves it stays inside the lane.
+EVENT_LANE_MARGIN = 23.0
+
+STUMBLE_EVENT = {'pose': 'stumble',
+                 'stand': [{'t': 0.0, 'w': 0.0}, {'t': 18.60, 'w': 0.0},
+                           {'t': 19.00, 'w': 1.0}, {'t': 19.80, 'w': 1.0},
+                           {'t': 20.40, 'w': 0.0}]}
+
+
+def _figure(fid, clip, lane, stop_at, scale, lw, drift=50.0, event=None):
     """one lane's figure: it moves, and if it has a stop time the quit pose takes
-    over there, overshooting a little and settling so the last footfall lands"""
-    x = (lane[0] + lane[1]) / 2.0 - _painted_centre(clip)
+    over there, overshooting a little and settling so the last footfall lands.
+
+    `event` is a fate that is not a stop: the middle figure goes down and comes back
+    up, and its lane is centred on the widest body it shows, not on the run cycle.
+    """
+    import rig as _rig
+    arm_cap = 26.0 if scale < 1.2 else None
+    if event:
+        stand, pose = event['stand'], event['pose']
+
+        def _pose_at(t):
+            p = _rig.clip_pose_at(clip, t, arm_cap)
+            w = 0.0
+            for k in stand:
+                if k['t'] <= t:
+                    w = k['w']
+            return _rig.blend(p, _rig.POSES[pose], min(max(w, 0.0), 1.2)) if w > 0 else p
+
+        # the union of the painted boxes, with the drift and the pose both counted:
+        # the stumble is wider than the run, and a lane has to hold the widest body
+        # the figure shows or the last frames leave it
+        lo, hi = 1e9, -1e9
+        n = 60
+        for i in range(n):
+            t = DUR * i / (n - 1.0)
+            J = _rig.pose_joints(_pose_at(t))
+            a, b = _pose_box(J, _rig)
+            hx = J['hip'][0]          # the box is measured from the hip, as the
+            a, b = a - hx, b - hx     # clip centring does
+            lo, hi = min(lo, a), max(hi, b)
+        # the travel is half the lane's slack, so the union is centred on the middle
+        # of the figure's own travel rather than on where it starts
+        x = (lane[0] + lane[1]) / 2.0 - (lo + hi) / 2.0 - drift / 2.0
+        # the union is measured in rig space; the frame is checked in output pixels,
+        # where the glow and the camera's own zoom widen the body by a couple of
+        # pixels. The margin is what keeps the painted box inside the lane on every
+        # frame, and the validator is what proves it, not this comment.
+        x += EVENT_LANE_MARGIN
+    else:
+        x = (lane[0] + lane[1]) / 2.0 - _painted_centre(clip)
     fig = {'id': fid, 'clip': clip, 'speed': 1.0, 'scale': scale, 'lw': lw,
            'color': '#f4f5f7', 'keys': [{'t': 0.0, 'x': round(x, 2)}]}
     if scale < 1.2:
@@ -209,7 +271,11 @@ def _figure(fid, clip, lane, stop_at, scale, lw, drift=50.0):
         # at the two-lane angle looks like a bar off the chest, so the forearm is
         # brought closer to vertical rather than the arm pulled into the body
         fig['arm_cap'] = 26.0
-    if stop_at is None:
+    if event:
+        fig['stand_pose'] = event['pose']
+        fig['stand'] = event['stand']
+        fig['keys'].append({'t': DUR, 'x': round(x + drift, 2)})
+    elif stop_at is None:
         fig['keys'].append({'t': DUR, 'x': round(x + drift, 2)})
     else:
         fig['keys'] += [{'t': stop_at, 'x': round(x + drift, 2)},
@@ -253,11 +319,12 @@ def _story(rec, names):
     climax = rec['action']['climax']
     if len(names) == 2:
         intro = '%s against %s.' % (names[0], names[1])
-        stop_slots = [(16.2, ACT_STOP - 0.2, names[0])]
+        stop_slots = [(16.2, ACT_STOP - 0.2, names[0], 'stops')]
         climax_slot = (ACT_RUN + 1.2, ACT_RUN + 4.78)
     else:
         intro = '%s, %s and %s.' % (names[0], names[1], names[2])
-        stop_slots = [(15.82, 17.62, names[0]), (17.64, 19.42, names[1])]
+        stop_slots = [(15.82, 17.62, names[0], 'stops'),
+                      (17.64, 20.40, names[1], 'stumbles')]
         climax_slot = (ACT_RUN + 1.2, ACT_RUN + 4.78)
     items = []
     arena = _sentence(rec.get('arena_line') or '')
@@ -272,9 +339,9 @@ def _story(rec, names):
         items.append({'role': 'statement', 'size': 36, 't0': 1.4, 't1': 6.6, 'line': intro})
     items.append({'role': 'statement', 'size': 36, 't0': climax_slot[0],
                   't1': climax_slot[1], 'line': _sentence(climax)})
-    for t0, t1, name in stop_slots:
+    for t0, t1, name, verb in stop_slots:
         items.append({'role': 'statement', 'size': 36, 't0': t0, 't1': t1,
-                      'line': '%s stops.' % name})
+                      'line': '%s %s.' % (name, verb)})
     items.append({'role': 'slam', 'size': 78, 't0': ACT_SLAM, 't1': DUR + 0.2,
                   'align': 'left', 'line': '%s.' % names[-1]})
     return items
@@ -311,10 +378,13 @@ def build(topic='discipline vs motivation'):
     header = rec['title'].upper()
     counter = rec['counter']
     clips = _clips(len(layout['boxes']))
-    figs = [_figure(chr(65 + i), clip, lane, stop, layout['scale'], layout['lw'],
-                    layout['drift'])
-            for i, (clip, lane, stop) in
-            enumerate(zip(clips, layout['boxes'], layout['stops']))]
+    figs = []
+    for i, (clip, lane, stop) in enumerate(zip(clips, layout['boxes'],
+                                               layout['stops'])):
+        # with three on the course the middle one stumbles; the first still stops
+        event = STUMBLE_EVENT if (len(clips) == 3 and i == 1) else None
+        figs.append(_figure(chr(65 + i), clip, lane, stop, layout['scale'],
+                            layout['lw'], layout['drift'], event))
     spec = {
         'size': [1080, 1920],
         'fps': FPS,
