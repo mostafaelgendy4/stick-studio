@@ -51,3 +51,24 @@
   thing to solve next.
 - Still missing for the 21:00 Thursday target: the tunnel so his phone can reach the
   page, a second and third archetype, and a phone-sized check of the whole loop.
+
+# State, 2026-12-09 20:04 Cairo
+
+The pipeline is proven end to end on GitHub Actions: dispatch -> render -> release
+(video.mp4 + project.zip) -> Pages. Run 3 green, 6.9 min to render one 34 s video.
+Measured, not estimated. A failed produce step now exits 1 instead of looking green.
+
+Multi-figure step 1 is done (commit 4086a99): `Scene.scene_figures()` and the frame
+loop draw every figure; `validate_scene` tags per-figure failures; single-figure
+output is byte-identical (sha256 of the t=11.3 still, before and after).
+`LABEL_GAP = 14` with `test_label_too_close_to_bar_is_hard`, 23/23.
+
+Known, not yet done:
+- `validate_frame` still reads `self.s['figure']` for the IK check and the carried-prop
+  tests. That is correct for one figure and wrong for three: pass the figure in.
+- `diag` keys from `validate_scene` are prefixed per figure, so the rig-range counts in
+  the report only apply to a single-figure scene. Fix when the diagnostics matter.
+- The label's gap to the FIGURE is "no overlap" only, not 14 px. Owner asked for the
+  bar gap; the figure gap is a separate rule if he wants it.
+- Next: figure-overlap and lane rules with their fixtures, then scene/vs.py (the VS
+  builder), then plan.py picking the VS archetype, then 60 fps.
